@@ -31,10 +31,14 @@ h3{font-size:12px;margin:0 0 7px}
 .summary{min-width:0;background:linear-gradient(145deg,#fff7fb,#f8f4ff);border-radius:10px;padding:8px 9px}
 .summary small{display:block;color:#a28fa4;font-size:10px}
 .summary strong{display:block;font-size:16px;margin-top:4px;overflow-wrap:anywhere}
-.annual-head{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:5px}
-.annual-head button{padding:4px 9px;font-size:13px;border-radius:7px}
+.annual-head{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:2px 0 5px}
+.annual-head button{padding:3px 9px;font-size:12px;border-radius:7px}
+.annual-head button.invisible{visibility:hidden}
 .annual-year{font-size:12px;font-weight:750;min-width:45px;text-align:center}
-.annual-total{font-size:16px;font-weight:750;margin-top:4px}
+.annual-years{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:3px}
+.annual-year-box{min-width:0}
+.annual-year-label{font-size:10px;color:#a28fa4;font-weight:650}
+.annual-total{font-size:15px;font-weight:750;margin-top:3px;white-space:nowrap}
 .basic-settings{display:flex;flex-direction:column;justify-content:space-between;gap:5px}
 .basic-settings label{font-size:9px;margin:0;color:#928495;line-height:1.1}
 .basic-settings input,.basic-settings select{font-size:11px;height:25px;min-height:25px;padding:2px 5px;margin-top:3px;border-radius:6px}
@@ -67,16 +71,14 @@ h3{font-size:12px;margin:0 0 7px}
 .expense-select{display:block;width:100%;min-width:0;height:25px;margin:0;padding:1px 2px;border:1px solid #eadde8;border-radius:5px;background:#fff;color:var(--ink);font-size:9px;line-height:1.1;appearance:auto;-webkit-appearance:menulist}
 .expense-list{display:flex;flex-direction:column;gap:3px;width:100%;min-width:0}
 .expense-item{display:flex;justify-content:flex-end;align-items:center;gap:3px;font-size:9px;line-height:1.15}
-.expense-item-name{min-width:0;overflow-wrap:anywhere;text-align:right;color:#9a8c9e}
 .expense-item-amount{white-space:nowrap;font-weight:650;text-align:right}
-.event{padding:8px 0;border-bottom:1px solid var(--line)}
+.event{padding:5px 0;border-bottom:1px solid var(--line)}
 .event:last-child{border:0}
-.event-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-.event-name{font-size:12px;font-weight:700;overflow-wrap:anywhere}
-.event-date{font-size:10px;color:var(--muted);margin-top:3px}
-.event-cost{font-size:12px;font-weight:750;white-space:nowrap}
-.actions{display:flex;gap:6px;margin-top:7px}
-.actions button{flex:1;padding:7px 5px;font-size:11px}
+.event-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px;min-height:29px}
+.event-name{font-size:11px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.event-cost{font-size:11px;font-weight:750;white-space:nowrap;text-align:right}
+.event-actions{display:flex;gap:4px;align-items:center}
+.event-actions button{padding:5px 8px;font-size:10px;border-radius:7px;white-space:nowrap}
 .pill{font-size:9px;background:var(--purple2);color:#8978b2;border-radius:20px;padding:4px 7px;white-space:nowrap}
 .empty{text-align:center;padding:16px 8px;color:var(--muted);font-size:11px}
 label{display:block;font-size:11px;color:#928495;margin:10px 0}
@@ -97,6 +99,8 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 .summary strong{font-size:14px}
 .basic-settings label{font-size:8px}
 .basic-settings input,.basic-settings select{font-size:10px;height:23px;min-height:23px}
+.event-row{gap:4px}
+.event-actions button{padding:5px 6px;font-size:9px}
 }
 @media(min-width:600px){
 main{padding:14px}
@@ -127,7 +131,7 @@ const SAVING_CHOICES=[50000,100000,150000,200000];
 const DEFAULT_DATA={balance:0,monthlySaving:150000,monthlySavingOverrides:{},balanceBeforeOverrides:{},balanceOverrides:{},months:[],events:[],templates:[],pending:[],deadlineNotes:[]};
 let data=loadData();
 let tab="months";
-let annualYear=Number(getDisplayStartMonth().slice(0,4));
+let annualYear=Math.max(2027,Number(getDisplayStartMonth().slice(0,4)));
 let eventReturnId="";
 let monthDropdownCounts={};
 
@@ -178,7 +182,6 @@ target.templates=unique;
 function normalizeName(value){return String(value||"").trim().replace(/\s+/g," ").toLowerCase()}
 function saveData(){localStorage.setItem(STORAGE_KEY,JSON.stringify(data))}
 function yen(n){n=Math.round(Number(n)||0);if(n!==0&&n%10000===0)return "¥"+(n/10000).toLocaleString("ja-JP")+"万";return "¥"+n.toLocaleString("ja-JP")}
-function savingLabel(n){n=Number(n)||0;if(n%10000===0)return "月"+(n/10000).toLocaleString("ja-JP")+"万";return "月"+yen(n)}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function monthLabel(m){return m.slice(0,4)+"年"+Number(m.slice(5,7))+"月"}
 function yearOf(m){return Number(m.slice(0,4))}
@@ -216,7 +219,7 @@ if(tab==="settings")app.innerHTML=settingsHTML();
 const rows=visibleMonthData();
 document.getElementById("periodLabel").textContent=rows.length?rows[0].month.replace("-",".")+" — "+rows[rows.length-1].month.replace("-","."):"";
 }
-function changeAnnualYear(direction){annualYear+=direction;render()}
+function changeAnnualYear(direction){annualYear=Math.max(2027,annualYear+direction*2);render()}
 function saveMonthSaving(input,month){
 if(hasFixedZeroSaving(month)){input.value="0";return}
 const value=Number(input.value);
@@ -280,12 +283,6 @@ monthDropdownCounts[month]=Math.max(0,(monthDropdownCounts[month]??1)-1);
 }
 migrateTemplates(data);saveData();render();
 }
-function openTemplateForMonth(month,eventId=""){
-openModal("支出項目を追加",`
-<label>項目名<input id="tName" placeholder="例：美容施術"></label>
-<label>金額<input id="tAmount" type="number" min="0" step="1000" placeholder="金額を入力"></label>
-<button style="width:100%;margin-top:12px" onclick="saveTemplateForMonth('${month}','${eventId}')">追加する</button>`);
-}
 function saveTemplateForMonth(month,eventId){
 const name=document.getElementById("tName").value.trim(),amount=Number(document.getElementById("tAmount").value);
 if(!name||!Number.isFinite(amount)||amount<0){alert("項目名と金額を入力してね");return}
@@ -300,7 +297,7 @@ data.events.push({id:makeId(),templateId:template.id,name:template.name,month,am
 migrateTemplates(data);saveData();closeModal();render();
 }
 function monthsHTML(){
-const rows=visibleMonthData(),annualTotal=annualExpenseTotal(annualYear),firstMonth=rows.length?rows[0].month:"";
+const rows=visibleMonthData(),firstMonth=rows.length?rows[0].month:"";
 let table="",previousYear=null;
 if(rows.length){
 table=rows.map(m=>{
@@ -326,12 +323,26 @@ return yearRow+`<tr>
 </tr>`;
 }).join("");
 }else table='<tr><td colspan="6"><div class="empty">表示する月別データはありません。</div></td></tr>';
+const secondYear=annualYear+1;
 return `
 <div class="summary-grid">
 <div class="summary">
 <small>年間支出予定</small>
-<div class="annual-head"><button class="secondary" onclick="changeAnnualYear(-1)">◀︎</button><span class="annual-year">${annualYear}年</span><button class="secondary" onclick="changeAnnualYear(1)">▶︎</button></div>
-<div class="annual-total">${yen(annualTotal)}</div>
+<div class="annual-head">
+<button class="secondary ${annualYear===2027?"invisible":""}" onclick="changeAnnualYear(-1)" ${annualYear===2027?"disabled":""}>◀︎</button>
+<span class="annual-year">${annualYear}年・${secondYear}年</span>
+<button class="secondary" onclick="changeAnnualYear(1)">▶︎</button>
+</div>
+<div class="annual-years">
+<div class="annual-year-box">
+<div class="annual-year-label">${annualYear}年</div>
+<div class="annual-total">${yen(annualExpenseTotal(annualYear))}</div>
+</div>
+<div class="annual-year-box">
+<div class="annual-year-label">${secondYear}年</div>
+<div class="annual-total">${yen(annualExpenseTotal(secondYear))}</div>
+</div>
+</div>
 </div>
 <div class="summary basic-settings">
 <label>初期残高<input id="balance" type="number" step="1000" value="${esc(data.balance)}"></label>
@@ -351,9 +362,7 @@ return `
 <div class="section-head"><h2>予定管理</h2><button onclick="openTemplate()">＋ 予定を登録</button></div>
 <div class="card">
 <div class="section-head"><h3>登録済みの予定</h3><span class="pill">${templates.length}種類</span></div>
-<p class="muted">予定名と金額を登録しておくと、月別一覧の支出欄から選択できるよ。</p>
-${templates.length?templates.map(t=>`<div class="event"><div class="event-top"><div class="event-name">${esc(t.name)}</div><div class="event-cost">${yen(t.amount)}</div></div><div class="actions"><button class="secondary" onclick="openTemplate('${t.id}')">編集</button><button class="danger" onclick="deleteTemplate('${t.id}')">削除</button></div></div>`).join(""):'<div class="empty">予定はまだ登録されていません</div>'}
-<button class="light" style="width:100%;margin-top:9px" onclick="openTemplate()">＋ 予定の種類を登録</button>
+${templates.length?templates.map(t=>`<div class="event"><div class="event-row"><div class="event-name">${esc(t.name)}</div><div class="event-cost">${yen(t.amount)}</div><div class="event-actions"><button class="secondary" onclick="openTemplate('${t.id}')">編集</button><button class="danger" onclick="deleteTemplate('${t.id}')">削除</button></div></div></div>`).join(""):'<div class="empty">予定はまだ登録されていません</div>'}
 </div>`;
 }
 function settingsHTML(){
