@@ -80,28 +80,38 @@ h3{font-size:12px;margin:0 0 7px}
   background:white;border:1px solid var(--line);
   border-radius:10px;overflow:hidden;
 }
-.month-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10px}
+.month-table{
+  width:100%;border-collapse:collapse;table-layout:fixed;
+  font-size:10px;line-height:1.05;
+}
 .month-table th{
   background:#f7f1f7;color:#8e8193;font-weight:700;
-  padding:6px 3px;border-bottom:1px solid var(--line);
+  padding:4px 2px;border-bottom:1px solid var(--line);
+  white-space:nowrap;
 }
 .month-table td{
-  padding:3px 4px;border-bottom:1px solid #f2edf2;
+  padding:2px 2px;border-bottom:1px solid #f2edf2;
   vertical-align:middle;overflow-wrap:anywhere;
+  line-height:1.05;
 }
 .month-table tr:last-child td{border-bottom:0}
-.month-table th:nth-child(1),.month-table td:nth-child(1){width:17%;text-align:center}
-.month-table th:nth-child(2),.month-table td:nth-child(2){width:43%;text-align:right}
-.month-table th:nth-child(3),.month-table td:nth-child(3){width:40%;text-align:right}
+.month-table th:nth-child(1),.month-table td:nth-child(1){width:14%;text-align:center}
+.month-table th:nth-child(2),.month-table td:nth-child(2){width:23%;text-align:right}
+.month-table th:nth-child(3),.month-table td:nth-child(3){width:23%;text-align:left}
+.month-table th:nth-child(4),.month-table td:nth-child(4){width:18%;text-align:right}
+.month-table th:nth-child(5),.month-table td:nth-child(5){width:22%;text-align:right}
 .month-table .year-row td{
   background:#fff4f8;color:#a16e8b;font-weight:750;
-  padding:4px 7px;text-align:left;font-size:10px;
+  padding:3px 5px;text-align:left;font-size:10px;
 }
 .month-name{font-weight:700;font-size:10px;white-space:nowrap}
-.month-balance{font-weight:750;font-size:10px;white-space:nowrap}
-.expense-cell{text-align:right}
-.expense-detail{font-size:9px;color:#9a8c9e;line-height:1.25}
-.expense-total{font-weight:700;color:#8d789b;font-size:10px;white-space:nowrap}
+.month-balance{font-weight:650;font-size:9px;white-space:nowrap}
+.expense-name{
+  font-size:9px;color:#9a8c9e;line-height:1.05;
+  overflow-wrap:anywhere;
+}
+.expense-amount{font-weight:650;font-size:9px;white-space:nowrap}
+.after-balance{font-weight:750;font-size:9px;white-space:nowrap}
 .negative{color:#c77d83}
 .positive{color:#7eaa91}
 .event{padding:8px 0;border-bottom:1px solid var(--line)}
@@ -140,10 +150,10 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 .hidden{display:none!important}
 @media(min-width:600px){
   main{padding:14px}
-  .month-table td{padding:5px 6px}
-  .month-table th{padding:8px 6px}
-  .month-name,.month-balance{font-size:12px}
-  .expense-detail{font-size:10px}
+  .month-table td{padding:3px 4px}
+  .month-table th{padding:5px 4px}
+  .month-name,.month-balance{font-size:11px}
+  .expense-name,.expense-amount,.after-balance{font-size:10px}
 }
 </style>
 </head>
@@ -258,11 +268,13 @@ function monthData(){
     const events=data.events.filter(e=>e.month===m.month);
     const expenses=events.reduce((s,e)=>s+(Number(e.amount)||0),0);
 
-    balance+=saving-expenses;
+    const beforeExpenseBalance=balance+saving;
+    balance=beforeExpenseBalance-expenses;
 
     return {
       ...m,
       saving,
+      beforeExpenseBalance,
       expenses,
       balance,
       events
@@ -317,29 +329,50 @@ function monthsHTML(){
 
       if(year!==previousYear){
         previousYear=year;
-        yearRow=`<tr class="year-row"><td colspan="3">${year}年</td></tr>`;
+        yearRow=`<tr class="year-row"><td colspan="5">${year}年</td></tr>`;
       }
 
-      const eventNames=m.events.length
-        ?m.events.map(e=>`${esc(e.name)} ${yen(e.amount)}`).join("<br>")
-        :'<span class="muted">—</span>';
+      const balanceClass=m.beforeExpenseBalance<0?"negative":"positive";
+      const afterClass=m.balance<0?"negative":"positive";
 
-      const balanceClass=m.balance<0?"negative":"positive";
+      let expenseRows="";
 
-      return `${yearRow}
-        <tr>
-          <td><span class="month-name">${Number(m.month.slice(5,7))}月</span></td>
-          <td class="expense-cell">
-            <div class="expense-total">${yen(m.expenses)}</div>
-            <div class="expense-detail">${eventNames}</div>
-          </td>
-          <td>
-            <div class="month-balance ${balanceClass}">${yen(m.balance)}</div>
-          </td>
-        </tr>`;
+      if(m.events.length){
+        expenseRows=m.events.map((e,index)=>`
+          <tr>
+            ${index===0?`
+              <td rowspan="${m.events.length}">
+                <span class="month-name">${Number(m.month.slice(5,7))}月</span>
+              </td>
+              <td rowspan="${m.events.length}" class="month-balance ${balanceClass}">
+                ${yen(m.beforeExpenseBalance)}
+              </td>
+            `:""}
+            <td class="expense-name">${esc(e.name)}</td>
+            <td class="expense-amount">${yen(e.amount)}</td>
+            ${index===0?`
+              <td rowspan="${m.events.length}" class="after-balance ${afterClass}">
+                ${yen(m.balance)}
+              </td>
+            `:""}
+          </tr>
+        `).join("");
+      }else{
+        expenseRows=`
+          <tr>
+            <td><span class="month-name">${Number(m.month.slice(5,7))}月</span></td>
+            <td class="month-balance ${balanceClass}">${yen(m.beforeExpenseBalance)}</td>
+            <td class="expense-name">—</td>
+            <td class="expense-amount">—</td>
+            <td class="after-balance ${afterClass}">${yen(m.balance)}</td>
+          </tr>
+        `;
+      }
+
+      return yearRow+expenseRows;
     }).join("");
   }else{
-    table='<tr><td colspan="3"><div class="empty">月別データはまだありません。設定からデータを取り込んでね。</div></td></tr>';
+    table='<tr><td colspan="5"><div class="empty">月別データはまだありません。設定からデータを取り込んでね。</div></td></tr>';
   }
 
   return `
@@ -371,7 +404,9 @@ function monthsHTML(){
         <thead>
           <tr>
             <th>月</th>
-            <th>支出予定</th>
+            <th>貯金残高</th>
+            <th>支出</th>
+            <th>支出額</th>
             <th>支出後残高</th>
           </tr>
         </thead>
