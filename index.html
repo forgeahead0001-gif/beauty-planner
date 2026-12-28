@@ -136,15 +136,27 @@ h3{font-size:12px;margin:0 0 7px}
   min-width:0;overflow-wrap:anywhere;text-align:right;
 }
 .expense-select{
-  display:block;width:100%;min-width:0;height:27px;
-  margin:0;padding:2px 2px;border:1px solid #eadde8;
-  border-radius:6px;background:#fff;color:var(--ink);
-  font-size:9px;appearance:auto;-webkit-appearance:menulist;
+  display:block;width:100%;min-width:0;height:25px;
+  margin:0;padding:1px 2px;border:1px solid #eadde8;
+  border-radius:5px;background:#fff;color:var(--ink);
+  font-size:9px;line-height:1.1;appearance:auto;-webkit-appearance:menulist;
 }
-.expense-select-row{
+.expense-select-list{
   display:flex;flex-direction:column;gap:3px;
-  width:100%;margin:2px 0;
+  width:100%;min-width:0;
 }
+.expense-list{
+  display:flex;flex-direction:column;gap:3px;
+  margin-bottom:4px;
+}
+.expense-item{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:3px;font-size:9px;line-height:1.15;
+}
+.expense-item-name{
+  min-width:0;overflow-wrap:anywhere;text-align:right;color:#9a8c9e;
+}
+.expense-item-amount{white-space:nowrap;font-weight:650;text-align:left}
 .event{padding:8px 0;border-bottom:1px solid var(--line)}
 .event:last-child{border:0}
 .event-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
@@ -190,7 +202,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
   .month-name,.month-saving,.month-balance{font-size:11px}
   .expense-name,.expense-amount,.after-balance{font-size:10px}
   .month-input{font-size:11px;height:29px}
-  .expense-select{font-size:10px;height:29px}
+  .expense-select{font-size:10px;height:27px}
 }
 </style>
 </head>
@@ -544,32 +556,37 @@ function buildExpenseChoices(){
   return choices;
 }
 
-/* 月別一覧の各月に表示するプルダウン */
-function monthExpenseSelectHTML(month,eventId="",selectedId="",rowIndex=0){
+/* 月ごとに最初は1個だけ。追加操作をした場合だけ2個目を表示 */
+function monthExpenseSelectHTML(month,index=0){
   const choices=buildExpenseChoices();
 
   return `
     <select class="expense-select"
-      aria-label="${monthLabel(month)}の支出項目"
-      onchange="changeMonthExpense('${month}','${eventId}',this)">
+      aria-label="${monthLabel(month)}の支出項目${index+1}"
+      onchange="changeMonthExpense('${month}',this)">
       <option value="__add__">＋ 項目を追加</option>
-      <option value="" ${!selectedId?"selected":""}>支出項目を選択</option>
+      <option value="" selected>支出項目を選択</option>
       ${choices.map(t=>`
-        <option value="${esc(t.id)}" ${t.id===selectedId?"selected":""}>
-          ${esc(t.name)}
+        <option value="${esc(t.id)}">
+          ${esc(t.name)}（${yen(t.amount)}）
         </option>
       `).join("")}
     </select>
   `;
 }
 
-/* 「項目を追加」を選ぶと、その月の追加用プルダウンを増やす */
-function changeMonthExpense(month,eventId,select){
+function changeMonthExpense(month,select){
   const selectedValue=select.value;
 
   if(selectedValue==="__add__"){
-    monthDropdownCounts[month]=(monthDropdownCounts[month]||0)+1;
-    render();
+    const currentCount=monthDropdownCounts[month]||1;
+
+    if(currentCount<2){
+      monthDropdownCounts[month]=2;
+      render();
+    }else{
+      select.value="";
+    }
     return;
   }
 
@@ -578,22 +595,13 @@ function changeMonthExpense(month,eventId,select){
   const template=data.templates.find(t=>t.id===selectedValue);
   if(!template)return;
 
-  if(eventId){
-    const existing=data.events.find(e=>e.id===eventId);
-    if(!existing)return;
-
-    existing.templateId=template.id;
-    existing.name=template.name;
-    existing.amount=Number(template.amount)||0;
-  }else{
-    data.events.push({
-      id:makeId(),
-      templateId:template.id,
-      name:template.name,
-      month,
-      amount:Number(template.amount)||0
-    });
-  }
+  data.events.push({
+    id:makeId(),
+    templateId:template.id,
+    name:template.name,
+    month,
+    amount:Number(template.amount)||0
+  });
 
   migrateTemplates(data);
   saveData();
@@ -646,79 +654,44 @@ function monthsHTML(){
             onchange="saveMonthAfterBalance(this,'${month}')">`
         :`<span class="after-balance ${afterClass}">${yen(m.balance)}</span>`;
 
-      const extraCount=monthDropdownCounts[month]||0;
-      const blankDropdowns=Array.from({length:extraCount},(_,i)=>`
-        <div class="expense-select-row">
-          ${monthExpenseSelectHTML(month,"","",i+1)}
+      const dropdownCount=Math.min(2,Math.max(1,monthDropdownCounts[month]||1));
+
+      const expenseItems=m.events.map(e=>`
+        <div class="expense-item">
+          <span class="expense-item-name">${esc(e.name)}</span>
+          <span class="expense-item-amount">${yen(e.amount)}</span>
         </div>
       `).join("");
 
-      let expenseRows="";
+      const dropdowns=Array.from({length:dropdownCount},(_,i=0)=>`
+        ${monthExpenseSelectHTML(month,i)}
+      `).join("");
 
-      if(m.events.length){
-        expenseRows=m.events.map((e,index)=>`
-          <tr>
-            ${index===0?`
-              <td rowspan="${m.events.length+1+extraCount}">
-                <span class="month-name">${Number(month.slice(5,7))}月</span>
-              </td>
-              <td rowspan="${m.events.length+1+extraCount}" class="month-saving">
-                ${savingCell}
-              </td>
-              <td rowspan="${m.events.length+1+extraCount}" class="month-balance ${balanceClass}">
-                ${balanceCell}
-              </td>
-            `:""}
-            <td class="expense-name">
-              ${monthExpenseSelectHTML(month,e.id,e.templateId)}
-            </td>
-            <td class="expense-amount">${yen(e.amount)}</td>
-            ${index===0?`
-              <td rowspan="${m.events.length+1+extraCount}" class="after-balance ${afterClass}">
-                ${afterCell}
-              </td>
-            `:""}
-          </tr>
-        `).join("");
+      const expenseCell=`
+        <div class="expense-list">${expenseItems}</div>
+        <div class="expense-select-list">${dropdowns}</div>
+      `;
 
-        expenseRows+=`
-          <tr>
-            <td class="expense-name">${monthExpenseSelectHTML(month)}</td>
-            <td class="expense-amount"></td>
-          </tr>
-        `;
+      const expenseTotalCell=m.events.length
+        ?`<div class="expense-list">
+            ${m.events.map(e=>`
+              <div class="expense-item">
+                <span class="expense-item-amount">${yen(e.amount)}</span>
+              </div>
+            `).join("")}
+          </div>`
+        :"";
 
-        for(let i=0;i<extraCount;i++){
-          expenseRows+=`
-            <tr>
-              <td class="expense-name">${monthExpenseSelectHTML(month)}</td>
-              <td class="expense-amount"></td>
-            </tr>
-          `;
-        }
-      }else{
-        expenseRows=`
-          <tr>
-            <td><span class="month-name">${Number(month.slice(5,7))}月</span></td>
-            <td class="month-saving">${savingCell}</td>
-            <td class="month-balance ${balanceClass}">${balanceCell}</td>
-            <td class="expense-name">${monthExpenseSelectHTML(month)}</td>
-            <td class="expense-amount"></td>
-            <td class="after-balance ${afterClass}">${afterCell}</td>
-          </tr>
-        `;
-
-        for(let i=0;i<extraCount;i++){
-          expenseRows+=`
-            <tr>
-              <td class="expense-name">${monthExpenseSelectHTML(month)}</td>
-              <td class="expense-amount"></td>
-            </tr>
-          `;
-        }
-      }
-
-      return yearRow+expenseRows;
+      return yearRow+`
+        <tr>
+          <td><span class="month-name">${Number(month.slice(5,7))}月</span></td>
+          <td class="month-saving">${savingCell}</td>
+          <td class="month-balance ${balanceClass}">${balanceCell}</td>
+          <td class="expense-name">${expenseCell}</td>
+          <td class="expense-amount">${expenseTotalCell}</td>
+          <td class="after-balance ${afterClass}">${afterCell}</td>
+        </tr>
+      `;
     }).join("");
   }else{
     table='<tr><td colspan="6"><div class="empty">表示する月別データはありません。設定からデータを取り込んでね。</div></td></tr>';
@@ -1040,9 +1013,9 @@ function saveTemplate(id){
   migrateTemplates(data);
   saveData();
 
-  if(eventReturnId!==null){
+  if(eventReturnId){
     const returnId=eventReturnId;
-    eventReturnId=null;
+    eventReturnId="";
     openEvent(returnId||undefined);
   }else{
     closeModal();
@@ -1416,6 +1389,7 @@ function resetData(){
   localStorage.removeItem(STORAGE_KEY);
   data=structuredClone(DEFAULT_DATA);
   saveData();
+  monthDropdownCounts={};
   render();
 }
 
