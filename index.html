@@ -224,6 +224,8 @@ if(input.value.trim()===""||!Number.isFinite(value)){alert("支出後残高を�
 data.balanceOverrides[month]=Math.round(value);saveData();render();
 }
 function resetAllSavingOverrides(){if(!confirm("月ごとに入力した貯金額を基本の金額に戻す？"))return;data.monthlySavingOverrides={};saveData();render()}
+
+/* 金額の低い順に並び替え */
 function buildExpenseChoices(){
 migrateTemplates(data);const choices=[],keys=new Set();
 data.templates.forEach(t=>{
@@ -234,17 +236,18 @@ data.events.forEach(e=>{
 const name=String(e.name||"").trim(),amount=Number(e.amount)||0;if(!name)return;
 const key=normalizeName(name)+"_"+amount;if(keys.has(key))return;keys.add(key);choices.push({id:e.templateId||"",name,amount});
 });
-choices.sort((a,b)=>a.name.localeCompare(b.name,"ja"));return choices;
+choices.sort((a,b)=>a.amount-b.amount||a.name.localeCompare(b.name,"ja"));
+return choices;
 }
 
-/* 選択済みの支出もプルダウンで表示し、いつでも変更可能にする */
+/* プルダウンの表示は項目名だけ。未選択時は空欄 */
 function monthExpenseSelectHTML(month,eventId="",selectedTemplateId="",index=0){
 const choices=buildExpenseChoices();
 return `<select class="expense-select" aria-label="${monthLabel(month)}の支出項目"
 onchange="changeMonthExpense('${month}',this,'${eventId}')">
 <option value="__add__">＋ 項目を追加</option>
-<option value="" ${selectedTemplateId?"":"selected"}>支出項目を選択</option>
-${choices.map(t=>`<option value="${esc(t.id)}" ${selectedTemplateId===t.id?"selected":""}>${esc(t.name)}（${yen(t.amount)}）</option>`).join("")}
+<option value="" ${selectedTemplateId?"":"selected"}>　</option>
+${choices.map(t=>`<option value="${esc(t.id)}" ${selectedTemplateId===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}
 </select>`;
 }
 
@@ -312,21 +315,12 @@ const balanceClass=m.beforeExpenseBalance<0?"negative":"positive",afterClass=m.b
 const savingCell=hasFixedZeroSaving(month)?`<span class="fixed-saving">0円</span>`:isFirst?`<input class="month-input" type="number" min="0" step="1000" inputmode="numeric" aria-label="${monthLabel(month)}の貯金額" value="${m.saving}" onchange="saveMonthSaving(this,'${month}')">`:`<span class="month-saving">${yen(m.saving)}</span>`;
 const balanceCell=isFirst?`<input class="month-input" type="number" step="1000" inputmode="numeric" aria-label="${monthLabel(month)}の貯金残高" value="${m.beforeExpenseBalance}" onchange="saveMonthBalance(this,'${month}')">`:`<span class="month-balance">${yen(m.beforeExpenseBalance)}</span>`;
 const afterCell=isFirst?`<input class="month-input" type="number" step="1000" inputmode="numeric" aria-label="${monthLabel(month)}の支出後残高" value="${m.balance}" onchange="saveMonthAfterBalance(this,'${month}')">`:`<span class="after-balance ${afterClass}">${yen(m.balance)}</span>`;
-
-/* 各支出を選択済みプルダウンとして残す */
-const expenseItems=m.events.map(e=>`
-<div class="expense-item">
-${monthExpenseSelectHTML(month,e.id,e.templateId)}
-</div>`).join("");
-
-/* 追加用プルダウンも表示。最大2項目まで */
+const expenseItems=m.events.map(e=>`<div class="expense-item">${monthExpenseSelectHTML(month,e.id,e.templateId)}</div>`).join("");
 const canAdd=m.events.length<2;
 const showAdd=canAdd&&(m.events.length===0||(monthDropdownCounts[month]===2));
 const addDropdown=showAdd?`<div class="expense-select-list">${monthExpenseSelectHTML(month,"","",m.events.length)}</div>`:"";
-
 const expenseCell=`<div class="expense-list">${expenseItems}</div>${addDropdown}`;
 const expenseTotalCell=m.events.length?`<div class="expense-list">${m.events.map(e=>`<div class="expense-item"><span class="expense-item-amount">${yen(e.amount)}</span></div>`).join("")}</div>`:"";
-
 return yearRow+`<tr>
 <td><span class="month-name">${Number(month.slice(5,7))}月</span></td>
 <td class="month-saving">${savingCell}</td>
@@ -439,9 +433,9 @@ const e=id?data.events.find(x=>x.id===id):null;migrateTemplates(data);const choi
 if(!choices.length){eventReturnId=id||"";openModal("支出項目を登録",`<p class="muted">支出項目がまだ登録されていません。先に予定名と金額を登録してね。</p><button style="width:100%" onclick="openTemplateFromEvent('${id||""}')">＋ 支出項目を登録する</button>`);return}
 let selectedIndex=-1;
 if(e)selectedIndex=choices.findIndex(t=>(e.templateId&&t.id===e.templateId)||(normalizeName(t.name)===normalizeName(e.name)&&Number(t.amount)===Number(e.amount)));
-const options=choices.map((t,index)=>`<option value="${index}" ${index===selectedIndex?"selected":""}>${esc(t.name)}（${yen(t.amount)}）</option>`).join("");
+const options=choices.map((t,index)=>`<option value="${index}" ${index===selectedIndex?"selected":""}>${esc(t.name)}</option>`).join("");
 openModal(e?"月別予定を編集":"月別予定を登録",`
-<label>支出項目<select id="eTemplate" onchange="updateEventAmount()" required><option value="">支出項目を選択してください</option>${options}</select></label>
+<label>支出項目<select id="eTemplate" onchange="updateEventAmount()" required><option value="">　</option>${options}</select></label>
 <label>支出する年月<input id="eMonth" type="month" value="${esc(e?.month||"")}"></label>
 <label>金額<input id="eAmount" type="number" min="0" step="1000" value="${esc(e?.amount??"")}" readonly></label>
 <p class="muted">項目を選択すると、登録済みの金額が自動で入力されるよ。</p>
