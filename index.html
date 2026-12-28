@@ -27,7 +27,7 @@ button{
 button.secondary{background:var(--purple2);color:#8876b1}
 button.light{background:var(--pink2);color:#bd7898}
 button.danger{background:#fff0f0;color:#c77d83}
-button:disabled{opacity:.35;cursor:default}
+button:disabled{opacity:.45;cursor:default}
 header{
   padding:10px 14px 8px;
   background:linear-gradient(135deg,#fff0f6,#f5f0ff);
@@ -96,9 +96,9 @@ h3{font-size:12px;margin:0 0 7px}
 }
 .month-table tr:last-child td{border-bottom:0}
 .month-table th:nth-child(1),.month-table td:nth-child(1){width:10%}
-.month-table th:nth-child(2),.month-table td:nth-child(2){width:15%}
-.month-table th:nth-child(3),.month-table td:nth-child(3){width:19%}
-.month-table th:nth-child(4),.month-table td:nth-child(4){width:23%}
+.month-table th:nth-child(2),.month-table td:nth-child(2){width:19%}
+.month-table th:nth-child(3),.month-table td:nth-child(3){width:18%}
+.month-table th:nth-child(4),.month-table td:nth-child(4){width:20%}
 .month-table th:nth-child(5),.month-table td:nth-child(5){width:13%;text-align:left;padding-left:1px}
 .month-table th:nth-child(6),.month-table td:nth-child(6){width:20%}
 .month-table .year-row td{
@@ -112,9 +112,35 @@ h3{font-size:12px;margin:0 0 7px}
   overflow-wrap:anywhere;text-align:right;
 }
 .expense-amount{font-weight:650;font-size:9px;white-space:nowrap;text-align:left}
-.after-balance{font-weight:750;font-size:9px;white-space:nowrap}
+.after-balance{font-weight:750;font-size:9px}
 .negative{color:#c77d83}
 .positive{color:#7eaa91}
+.cell-control{
+  display:flex;align-items:center;justify-content:flex-end;
+  gap:2px;width:100%;min-width:0;
+}
+.month-table select.month-select,
+.month-table input.balance-input{
+  width:calc(100% - 25px);min-width:0;height:24px;
+  margin:0;padding:2px 1px;border:1px solid #eadde8;
+  border-radius:5px;background:#fff;font-size:9px;
+  color:var(--ink);text-align:center;
+}
+.month-table input.balance-input{text-align:right;padding-right:2px}
+.month-table .cell-btn{
+  flex:0 0 23px;width:23px;height:23px;
+  padding:0;border-radius:5px;font-size:9px;
+  display:flex;align-items:center;justify-content:center;
+}
+.month-table .zero-btn{
+  flex:0 0 19px;width:19px;background:#f3efff;color:#8876b1;
+  font-size:9px;
+}
+.month-table .fixed-saving{
+  display:block;text-align:center;font-size:9px;font-weight:700;
+  color:#c77d83;white-space:nowrap;
+}
+.month-table .balance-control{gap:2px}
 .event{padding:8px 0;border-bottom:1px solid var(--line)}
 .event:last-child{border:0}
 .event-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
@@ -155,6 +181,8 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
   .month-table th{padding:5px 4px}
   .month-name,.month-saving,.month-balance{font-size:11px}
   .expense-name,.expense-amount,.after-balance{font-size:10px}
+  .month-table select.month-select,.month-table input.balance-input{font-size:10px;height:27px}
+  .month-table .cell-btn{height:26px}
 }
 </style>
 </head>
@@ -187,10 +215,13 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 
 <script>
 const STORAGE_KEY="beautyPlanner_private_v1";
+const DISPLAY_START_MONTH="2027-01";
 
 const DEFAULT_DATA={
   balance:0,
   monthlySaving:150000,
+  monthlySavingOverrides:{},
+  balanceOverrides:{},
   months:[],
   events:[],
   templates:[],
@@ -210,6 +241,8 @@ function loadData(){
       const result={...structuredClone(DEFAULT_DATA),...parsed};
 
       if(!Array.isArray(result.templates))result.templates=[];
+      if(!result.monthlySavingOverrides||typeof result.monthlySavingOverrides!=="object")result.monthlySavingOverrides={};
+      if(!result.balanceOverrides||typeof result.balanceOverrides!=="object")result.balanceOverrides={};
 
       if(!Number(result.monthlySaving)){
         const amounts=result.months.map(m=>Number(m.saving)||0).filter(v=>v>0);
@@ -294,12 +327,21 @@ function isLiposuctionEvent(e){
   return String(e.name||"").includes("脂肪吸引");
 }
 
-function savingForMonth(month){
+function hasFixedZeroSaving(month){
   const previous=previousMonth(month);
-  const hadLiposuction=data.events.some(e=>
+  return data.events.some(e=>
     e.month===previous&&isLiposuctionEvent(e)
   );
-  return hadLiposuction?0:(Number(data.monthlySaving)||0);
+}
+
+function savingForMonth(month,baseSaving=data.monthlySaving){
+  if(hasFixedZeroSaving(month))return 0;
+
+  if(Object.prototype.hasOwnProperty.call(data.monthlySavingOverrides,month)){
+    return Math.max(0,Number(data.monthlySavingOverrides[month])||0);
+  }
+
+  return Math.max(0,Number(baseSaving)||0);
 }
 
 function monthData(){
@@ -312,7 +354,11 @@ function monthData(){
     const expenses=events.reduce((s,e)=>s+(Number(e.amount)||0),0);
 
     const beforeExpenseBalance=balance+saving;
-    balance=beforeExpenseBalance-expenses;
+    const calculatedBalance=beforeExpenseBalance-expenses;
+
+    balance=Object.prototype.hasOwnProperty.call(data.balanceOverrides,m.month)
+      ?Number(data.balanceOverrides[m.month])||0
+      :calculatedBalance;
 
     return {
       ...m,
@@ -323,6 +369,10 @@ function monthData(){
       events
     };
   });
+}
+
+function visibleMonthData(){
+  return monthData().filter(m=>m.month>=DISPLAY_START_MONTH);
 }
 
 function annualExpenseTotal(year){
@@ -342,7 +392,7 @@ function render(){
   if(tab==="events")app.innerHTML=eventsHTML();
   if(tab==="settings")app.innerHTML=settingsHTML();
 
-  const rows=monthData();
+  const rows=visibleMonthData();
 
   if(rows.length){
     document.getElementById("periodLabel").textContent=
@@ -357,8 +407,79 @@ function changeAnnualYear(direction){
   render();
 }
 
+function savingOptions(month,current){
+  let html="";
+  for(let amount=0;amount<=200000;amount+=10000){
+    html+=`<option value="${amount}" ${Number(current)===amount?"selected":""}>${amount===0?"0円":(amount/10000)+"万"}</option>`;
+  }
+  return html;
+}
+
+function monthSavingControl(m){
+  if(hasFixedZeroSaving(m.month)){
+    return `<span class="fixed-saving">0円固定</span>`;
+  }
+
+  return `
+    <div class="cell-control">
+      <select class="month-select" id="saving-${m.month}">
+        ${savingOptions(m.month,m.saving)}
+      </select>
+      <button class="cell-btn" onclick="applyMonthSaving('${m.month}')">反映</button>
+    </div>
+  `;
+}
+
+function monthBalanceControl(m){
+  return `
+    <div class="cell-control balance-control">
+      <input class="balance-input" id="balance-${m.month}" type="number" step="1000" value="${Number(m.balance)||0}">
+      <button class="cell-btn" onclick="applyMonthBalance('${m.month}')">反映</button>
+      <button class="cell-btn zero-btn" onclick="resetMonthBalance('${m.month}')">0</button>
+    </div>
+  `;
+}
+
+function applyMonthSaving(month){
+  if(hasFixedZeroSaving(month))return;
+
+  const input=document.getElementById("saving-"+month);
+  if(!input)return;
+
+  const amount=Number(input.value);
+  if(!Number.isFinite(amount)||amount<0||amount>200000){
+    alert("貯金額を確認してね");
+    return;
+  }
+
+  data.monthlySavingOverrides[month]=amount;
+  saveData();
+  render();
+}
+
+function applyMonthBalance(month){
+  const input=document.getElementById("balance-"+month);
+  if(!input)return;
+
+  const amount=Number(input.value);
+  if(!Number.isFinite(amount)){
+    alert("残高を入力してね");
+    return;
+  }
+
+  data.balanceOverrides[month]=amount;
+  saveData();
+  render();
+}
+
+function resetMonthBalance(month){
+  data.balanceOverrides[month]=0;
+  saveData();
+  render();
+}
+
 function monthsHTML(){
-  const rows=monthData();
+  const rows=visibleMonthData();
   const pendingTotal=data.pending.reduce((s,p)=>s+(Number(p.amount)||0),0);
   const annualTotal=annualExpenseTotal(annualYear);
 
@@ -389,7 +510,7 @@ function monthsHTML(){
                 <span class="month-name">${Number(m.month.slice(5,7))}月</span>
               </td>
               <td rowspan="${m.events.length}" class="month-saving ${savingClass}">
-                ${yen(m.saving)}
+                ${monthSavingControl(m)}
               </td>
               <td rowspan="${m.events.length}" class="month-balance ${balanceClass}">
                 ${yen(m.beforeExpenseBalance)}
@@ -399,7 +520,7 @@ function monthsHTML(){
             <td class="expense-amount">${yen(e.amount)}</td>
             ${index===0?`
               <td rowspan="${m.events.length}" class="after-balance ${afterClass}">
-                ${yen(m.balance)}
+                ${monthBalanceControl(m)}
               </td>
             `:""}
           </tr>
@@ -408,11 +529,11 @@ function monthsHTML(){
         expenseRows=`
           <tr>
             <td><span class="month-name">${Number(m.month.slice(5,7))}月</span></td>
-            <td class="month-saving ${savingClass}">${yen(m.saving)}</td>
+            <td class="month-saving ${savingClass}">${monthSavingControl(m)}</td>
             <td class="month-balance ${balanceClass}">${yen(m.beforeExpenseBalance)}</td>
             <td class="expense-name"></td>
             <td class="expense-amount"></td>
-            <td class="after-balance ${afterClass}">${yen(m.balance)}</td>
+            <td class="after-balance ${afterClass}">${monthBalanceControl(m)}</td>
           </tr>
         `;
       }
@@ -444,7 +565,7 @@ function monthsHTML(){
 
     <div class="section-head">
       <h2>月別一覧</h2>
-      <span class="saving-label">貯金額 ${savingLabel(data.monthlySaving)}</span>
+      <span class="saving-label">基本 ${savingLabel(data.monthlySaving)}</span>
     </div>
 
     <div class="month-table-wrap">
@@ -569,10 +690,15 @@ function settingsHTML(){
         <input id="balance" type="number" step="1000" value="${esc(data.balance)}">
       </label>
       <label>
-        毎月の貯金額
-        <input id="monthlySaving" type="number" min="0" step="1000" value="${esc(data.monthlySaving)}">
+        毎月の基本貯金額
+        <select id="monthlySaving">
+          ${Array.from({length:21},(_,i)=>i*10000).map(v=>`
+            <option value="${v}" ${Number(data.monthlySaving)===v?"selected":""}>${yen(v)}</option>
+          `).join("")}
+        </select>
       </label>
       <button style="width:100%" onclick="saveSettings()">保存する</button>
+      <p class="muted">月別一覧で個別に変更した貯金額は、その月だけに適用されるよ。</p>
     </div>
 
     <div class="card">
@@ -711,7 +837,14 @@ function openEvent(id){
     return;
   }
 
-  const selected=e?.templateId||"";
+  let selected=e?.templateId||"";
+  if(e&&!data.templates.some(t=>t.id===selected)){
+    const matched=data.templates.find(t=>
+      t.name===e.name&&Number(t.amount)===Number(e.amount)
+    );
+    selected=matched?.id||"";
+  }
+
   const options=data.templates.map(t=>`
     <option value="${esc(t.id)}" ${selected===t.id?"selected":""}>
       ${esc(t.name)}（${yen(t.amount)}）
@@ -720,9 +853,9 @@ function openEvent(id){
 
   openModal(e?"月別予定を編集":"月別予定を登録",`
     <label>
-      予定
+      支出項目
       <select id="eTemplate" onchange="updateEventAmount()">
-        <option value="">予定を選択</option>
+        <option value="">支出項目を選択してください</option>
         ${options}
       </select>
     </label>
@@ -734,11 +867,14 @@ function openEvent(id){
       金額
       <input id="eAmount" type="number" min="0" step="1000" value="${esc(e?.amount??"")}" readonly>
     </label>
-    <p class="muted">金額は「予定の種類」に登録した金額が自動で反映されます。金額を変更する場合は予定の種類を編集してね。</p>
+    <p class="muted">支出項目を選ぶと、登録済みの金額が自動で入るよ。項目や金額を変更する場合は「登録済みの予定」から編集してね。</p>
     <button style="width:100%;margin-top:12px" onclick="saveEvent('${id||""}')">保存する</button>
   `);
 
-  if(selected)updateEventAmount();
+  if(selected){
+    document.getElementById("eTemplate").value=selected;
+    updateEventAmount();
+  }
 }
 
 function updateEventAmount(){
@@ -754,7 +890,7 @@ function saveEvent(id){
   const t=data.templates.find(x=>x.id===templateId);
 
   if(!t||!month){
-    alert("予定と年月を選んでね");
+    alert("支出項目と年月を選んでね");
     return;
   }
 
@@ -907,15 +1043,16 @@ function runSimulation(){
   }
 
   const result=rows.map(m=>{
-    const monthSaving=data.events.some(e=>
-      e.month===previousMonth(m.month)&&isLiposuctionEvent(e)
-    )?0:saving;
+    const monthSaving=savingForMonth(m.month,saving);
 
     const expenses=data.events
       .filter(e=>e.month===m.month)
       .reduce((s,e)=>s+(Number(e.amount)||0),0);
 
-    balance+=monthSaving-expenses;
+    const calculatedBalance=balance+monthSaving-expenses;
+    balance=Object.prototype.hasOwnProperty.call(data.balanceOverrides,m.month)
+      ?Number(data.balanceOverrides[m.month])||0
+      :calculatedBalance;
 
     return `
       <div class="event">
@@ -956,6 +1093,8 @@ function importData(){
 
     data={...structuredClone(DEFAULT_DATA),...parsed};
     if(!Array.isArray(data.templates))data.templates=[];
+    if(!data.monthlySavingOverrides||typeof data.monthlySavingOverrides!=="object")data.monthlySavingOverrides={};
+    if(!data.balanceOverrides||typeof data.balanceOverrides!=="object")data.balanceOverrides={};
 
     if(!Number(data.monthlySaving)){
       const amounts=data.months.map(m=>Number(m.saving)||0).filter(v=>v>0);
