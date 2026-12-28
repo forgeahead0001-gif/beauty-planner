@@ -27,7 +27,7 @@ nav button.active{color:#d17da6;font-weight:750}
 h2{font-size:14px;margin:4px 0}
 h3{font-size:12px;margin:0 0 7px}
 .card{background:white;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:9px;box-shadow:0 2px 8px #8c648008}
-.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px}
+.summary-grid{display:grid;grid-template-columns:1fr;gap:7px;margin-bottom:9px}
 .summary{min-width:0;background:linear-gradient(145deg,#fff7fb,#f8f4ff);border-radius:10px;padding:8px 9px}
 .summary small{display:block;color:#a28fa4;font-size:10px}
 .summary strong{display:block;font-size:16px;margin-top:4px;overflow-wrap:anywhere}
@@ -60,6 +60,7 @@ h3{font-size:12px;margin:0 0 7px}
 .negative{color:#c77d83}.positive{color:#7eaa91}
 .month-input{display:block;width:100%;min-width:0;height:27px;margin:0;padding:2px;border:1px solid #eadde8;border-radius:6px;background:#fff;font-size:10px;color:var(--ink);text-align:right;appearance:none}
 .month-input:focus{outline:2px solid #e9a9c566;border-color:#e9a9c5}
+.month-balance input,.after-balance input{font-weight:750}
 .fixed-saving{display:block;text-align:center;font-size:10px;font-weight:700;color:#c77d83;white-space:nowrap}
 .expense-select{display:block;width:100%;min-width:0;height:25px;margin:0;padding:1px 2px;border:1px solid #eadde8;border-radius:5px;background:#fff;color:var(--ink);font-size:9px;line-height:1.1;appearance:auto;-webkit-appearance:menulist}
 .expense-select-list{display:flex;flex-direction:column;gap:3px;width:100%;min-width:0}
@@ -315,7 +316,7 @@ migrateTemplates(data);saveData();closeModal();render();
 }
 
 function monthsHTML(){
-const rows=visibleMonthData(),pendingTotal=data.pending.reduce((s,p)=>s+(Number(p.amount)||0),0),annualTotal=annualExpenseTotal(annualYear),firstMonth=rows.length?rows[0].month:"";
+const rows=visibleMonthData(),annualTotal=annualExpenseTotal(annualYear),firstMonth=rows.length?rows[0].month:"";
 let table="",previousYear=null;
 if(rows.length){
 table=rows.map(m=>{
@@ -328,10 +329,8 @@ const balanceCell=isFirst?`<input class="month-input" type="number" step="1000" 
 const afterCell=isFirst?`<input class="month-input" type="number" step="1000" inputmode="numeric" aria-label="${monthLabel(month)}の支出後残高" value="${m.balance}" onchange="saveMonthAfterBalance(this,'${month}')">`:`<span class="after-balance ${afterClass}">${yen(m.balance)}</span>`;
 
 const expenseItems=m.events.map(e=>`<div class="expense-item">${monthExpenseSelectHTML(month,e.id,e.templateId)}</div>`).join("");
-
 const blankCount=monthDropdownCounts[month]??(m.events.length===0?1:0);
 const blankDropdowns=Array.from({length:blankCount},()=>`<div class="expense-item">${monthExpenseSelectHTML(month,"","")}</div>`).join("");
-
 const expenseCell=`<div class="expense-list">${expenseItems}${blankDropdowns}</div>`;
 const expenseTotalCell=m.events.length?`<div class="expense-list">${m.events.map(e=>`<div class="expense-item"><span class="expense-item-amount">${yen(e.amount)}</span></div>`).join("")}</div>`:"";
 
@@ -349,7 +348,6 @@ return yearRow+`<tr>
 return `
 <div class="summary-grid">
 <div class="summary"><small>年間支出予定</small><div class="annual-head"><button class="secondary" onclick="changeAnnualYear(-1)">◀︎</button><span class="annual-year">${annualYear}年</span><button class="secondary" onclick="changeAnnualYear(1)">▶︎</button></div><div class="annual-total">${yen(annualTotal)}</div></div>
-<div class="summary"><small>時期未定の出費</small><strong>${yen(pendingTotal)}</strong><span class="muted">残高計算には含めない</span></div>
 </div>
 <div class="section-head"><h2>月別一覧</h2><div class="saving-label"><span>基本 ${savingLabel(data.monthlySaving)}</span><button class="secondary" onclick="resetAllSavingOverrides()">戻す</button></div></div>
 <div class="month-table-wrap"><table class="month-table">
@@ -359,24 +357,14 @@ ${data.deadlineNotes.length?`<div class="card" style="margin-top:9px"><h3>期限
 }
 
 function eventsHTML(){
-const events=[...data.events].sort((a,b)=>(a.month||"").localeCompare(b.month||""));
 const templates=[...data.templates].sort((a,b)=>a.name.localeCompare(b.name,"ja"));
 return `
-<div class="section-head"><h2>予定管理</h2><button onclick="openEvent()">＋ 予定を登録</button></div>
+<div class="section-head"><h2>予定管理</h2><button onclick="openTemplate()">＋ 予定を登録</button></div>
 <div class="card">
 <div class="section-head"><h3>登録済みの予定</h3><span class="pill">${templates.length}種類</span></div>
 <p class="muted">予定名と金額を登録しておくと、月別一覧の支出欄から選択できるよ。</p>
 ${templates.length?templates.map(t=>`<div class="event"><div class="event-top"><div class="event-name">${esc(t.name)}</div><div class="event-cost">${yen(t.amount)}</div></div><div class="actions"><button class="secondary" onclick="openTemplate('${t.id}')">編集</button><button class="danger" onclick="deleteTemplate('${t.id}')">削除</button></div></div>`).join(""):'<div class="empty">予定はまだ登録されていません</div>'}
 <button class="light" style="width:100%;margin-top:9px" onclick="openTemplate()">＋ 予定の種類を登録</button>
-</div>
-<div class="card">
-<div class="section-head"><h3>月が決まっている出費</h3><span class="pill">${events.length}件</span></div>
-${events.length?events.map(e=>`<div class="event"><div class="event-top"><div><div class="event-name">${esc(e.name)}</div><div class="event-date">${esc(monthLabel(e.month))}</div></div><div class="event-cost">${yen(e.amount)}</div></div><div class="actions"><button class="secondary" onclick="openEvent('${e.id}')">編集</button><button class="danger" onclick="deleteEvent('${e.id}')">削除</button></div></div>`).join(""):'<div class="empty">月別の出費予定はまだありません</div>'}
-</div>
-<div class="card">
-<div class="section-head"><h3>時期未定の出費</h3><span class="pill">残高計算には含めない</span></div>
-${data.pending.length?data.pending.map(p=>`<div class="event"><div class="event-top"><div class="event-name">${esc(p.name)}</div><div class="event-cost">${yen(p.amount)}</div></div><div class="actions"><button class="secondary" onclick="openPending('${p.id}')">編集</button><button class="danger" onclick="deletePending('${p.id}')">削除</button><button class="light" onclick="schedulePending('${p.id}')">月を決める</button></div></div>`).join(""):'<div class="empty">時期未定の出費はありません</div>'}
-<button class="light" style="width:100%;margin-top:9px" onclick="openPending()">＋ 時期未定の出費を追加</button>
 </div>`;
 }
 
@@ -388,12 +376,6 @@ return `
 <label>毎月の基本貯金額<select id="monthlySaving">${SAVING_CHOICES.map(v=>`<option value="${v}" ${Number(data.monthlySaving)===v?"selected":""}>${yen(v)}</option>`).join("")}</select></label>
 <button style="width:100%" onclick="saveSettings()">保存する</button>
 <p class="muted">月別一覧の一番上の月だけ、貯金額・貯金残高・支出後残高を直接入力できます。翌月以降は自動計算されます。</p>
-</div>
-<div class="card"><h3>貯金シミュレーション</h3>
-<p class="muted">ここで入力した金額で試算します。元の予定は変更されません。脂肪吸引の翌月は貯金額0円で計算します。</p>
-<label>シミュレーション用の毎月の貯金額<input id="simSaving" type="number" min="0" step="1000" value="${esc(data.monthlySaving)}"></label>
-<label>初期残高<input id="simBalance" type="number" step="1000" value="${esc(data.balance)}"></label>
-<button style="width:100%" onclick="runSimulation()">試算する</button><div id="simResult"></div>
 </div>
 <div class="card"><h3>データの取り込み・バックアップ</h3>
 <p class="muted">個人データはこのiPhone内に保存され、GitHubの公開コードには書き込まれません。</p>
@@ -474,51 +456,10 @@ migrateTemplates(data);saveData();closeModal();render();
 }
 function deleteEvent(id){if(!confirm("この予定を削除する？"))return;data.events=data.events.filter(e=>e.id!==id);migrateTemplates(data);saveData();render()}
 
-function openPending(id){
-const p=id?data.pending.find(x=>x.id===id):null;
-openModal(p?"時期未定の出費を編集":"時期未定の出費を追加",`
-<label>予定名<input id="pName" value="${esc(p?.name||"")}" placeholder="例：携帯"></label>
-<label>金額<input id="pAmount" type="number" min="0" step="1000" value="${esc(p?.amount??"")}"></label>
-<button style="width:100%;margin-top:12px" onclick="savePending('${id||""}')">保存する</button>`);
-}
-function savePending(id){
-const name=document.getElementById("pName").value.trim(),amount=Number(document.getElementById("pAmount").value);
-if(!name||!Number.isFinite(amount)||amount<0){alert("予定名と金額を入力してね");return}
-if(id){const target=data.pending.find(x=>x.id===id);if(target)Object.assign(target,{name,amount})}
-else data.pending.push({id:makeId(),name,amount});
-saveData();closeModal();render();
-}
-function deletePending(id){if(!confirm("この項目を削除する？"))return;data.pending=data.pending.filter(p=>p.id!==id);saveData();render()}
-function schedulePending(id){
-const p=data.pending.find(x=>x.id===id);if(!p)return;
-let template=data.templates.find(t=>normalizeName(t.name)===normalizeName(p.name)&&Number(t.amount)===Number(p.amount));
-if(!template){template={id:makeId(),name:p.name,amount:Number(p.amount)||0};data.templates.push(template)}
-openModal("支出月を決める",`<p class="muted">${esc(p.name)}　${yen(p.amount)}</p><label>支出する年月<input id="scheduleMonth" type="month"></label><button style="width:100%" onclick="confirmSchedule('${id}','${template.id}')">月別予定に移す</button>`);
-}
-function confirmSchedule(id,templateId){
-const month=document.getElementById("scheduleMonth").value;if(!month){alert("年月を選んでね");return}
-const p=data.pending.find(x=>x.id===id);if(!p)return;
-data.events.push({id:makeId(),templateId,name:p.name,month,amount:p.amount});
-data.pending=data.pending.filter(x=>x.id!==id);migrateTemplates(data);saveData();closeModal();render();
-}
 function saveSettings(){
 const balance=Number(document.getElementById("balance").value),monthlySaving=Number(document.getElementById("monthlySaving").value);
 if(!Number.isFinite(balance)||!SAVING_CHOICES.includes(monthlySaving)){alert("金額を確認してね");return}
 data.balance=balance;data.monthlySaving=monthlySaving;saveData();alert("保存したよ");render();
-}
-function runSimulation(){
-const saving=Number(document.getElementById("simSaving").value);let balance=Number(document.getElementById("simBalance").value);
-if(!Number.isFinite(saving)||saving<0||!Number.isFinite(balance)){alert("金額を確認してね");return}
-const rows=sortedMonths();if(!rows.length){document.getElementById("simResult").innerHTML='<div class="empty">先に月別データを取り込んでね</div>';return}
-const start=getDisplayStartMonth();
-const result=rows.map(m=>{
-const monthSaving=savingForMonth(m.month,saving),expenses=data.events.filter(e=>e.month===m.month).reduce((s,e)=>s+(Number(e.amount)||0),0);
-const before=m.month===start&&Object.prototype.hasOwnProperty.call(data.balanceBeforeOverrides,m.month)?Number(data.balanceBeforeOverrides[m.month])||0:balance+monthSaving;
-const calculatedBalance=before-expenses;
-balance=m.month===start&&Object.prototype.hasOwnProperty.call(data.balanceOverrides,m.month)?Number(data.balanceOverrides[m.month])||0:calculatedBalance;
-return `<div class="event"><div class="event-top"><span class="event-name">${monthLabel(m.month)}（貯金 ${yen(monthSaving)}）</span><strong class="event-cost">${yen(balance)}</strong></div></div>`;
-}).join("");
-document.getElementById("simResult").innerHTML=`<div class="card" style="margin-top:10px"><h3>試算結果</h3>${result}</div>`;
 }
 function exportData(){
 const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
