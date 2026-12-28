@@ -4,81 +4,181 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#fff7fb">
-<title>美容プランナー</title>
+<meta name="theme-color" content="#fff9fc">
+<title>美容プラン</title>
 <style>
-:root{--pink:#e9a9c5;--pink2:#fff0f6;--purple:#b9a9df;--purple2:#f3efff;--ink:#62596a;--muted:#a49aaa;--bg:#fff9fc;--white:#fff;--line:#f0e7ef;--green:#a8cdbb}
+:root{
+  --pink:#e9a9c5;--pink2:#fff0f6;--purple:#b9a9df;--purple2:#f3efff;
+  --ink:#62596a;--muted:#a49aaa;--bg:#fff9fc;--white:#fff;
+  --line:#eee5ed;--green:#a8cdbb;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;padding-bottom:90px}
-header{padding:22px 18px 15px;background:linear-gradient(135deg,#fff0f6,#f5f0ff)}
-header small{color:#a78ca2;font-size:12px}
-header h1{font-size:22px;margin:5px 0 0;font-weight:750}
-main{padding:16px;max-width:680px;margin:auto}
-nav{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 3px calc(8px + env(safe-area-inset-bottom));z-index:5;backdrop-filter:blur(12px)}
-nav button{border:0;background:none;color:#a49aaa;font-size:10px;padding:5px 2px;flex:1}
-nav button span{display:block;font-size:20px;margin-bottom:3px}
-nav button.active{color:#d17da6;font-weight:700}
-h2{font-size:17px;margin:8px 0 13px}
-h3{font-size:14px;margin:0 0 9px}
-.card{background:white;border:1px solid var(--line);border-radius:18px;padding:15px;margin-bottom:12px;box-shadow:0 3px 12px #8c64800a}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.metric{background:linear-gradient(145deg,#fff7fb,#f8f4ff);border-radius:15px;padding:13px 11px;min-height:82px}
-.metric small{font-size:11px;color:#a28fa4}
-.metric strong{display:block;font-size:19px;margin-top:7px;overflow-wrap:anywhere}
-.muted{color:var(--muted);font-size:12px}
-button,.btn{cursor:pointer;border:0;border-radius:12px;background:var(--pink);color:white;padding:11px 14px;font-size:13px;font-weight:650}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+  padding-bottom:76px;
+}
+button,input,select,textarea{font:inherit}
+button{
+  cursor:pointer;border:0;border-radius:10px;background:var(--pink);
+  color:white;padding:9px 12px;font-size:12px;font-weight:650;
+}
 button.secondary{background:var(--purple2);color:#8876b1}
 button.light{background:var(--pink2);color:#bd7898}
 button.danger{background:#fff0f0;color:#c77d83}
-button:disabled{opacity:.4}
-input,select,textarea{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px;background:#fff;color:var(--ink);font:inherit;font-size:14px;margin-top:5px}
-label{display:block;font-size:12px;color:#928495;margin:10px 0}
+button:disabled{opacity:.35;cursor:default}
+header{
+  padding:12px 14px 9px;
+  background:linear-gradient(135deg,#fff0f6,#f5f0ff);
+}
+.header-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.header-label{font-size:11px;color:#a78ca2;font-weight:650;letter-spacing:.08em}
+.header-year{font-size:11px;color:#a28fa4}
+main{padding:10px 10px 18px;max-width:760px;margin:auto}
+nav{
+  position:fixed;bottom:0;left:0;right:0;z-index:5;
+  display:flex;justify-content:space-around;
+  background:#ffffffed;border-top:1px solid var(--line);
+  padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+  backdrop-filter:blur(12px);
+}
+nav button{
+  flex:1;background:none;color:#a49aaa;padding:4px 2px;
+  font-size:10px;font-weight:500;border-radius:8px;
+}
+nav button span{display:block;font-size:19px;margin-bottom:2px}
+nav button.active{color:#d17da6;font-weight:750}
+h2{font-size:15px;margin:5px 0 10px}
+h3{font-size:13px;margin:0 0 8px}
+.card{
+  background:white;border:1px solid var(--line);border-radius:13px;
+  padding:11px;margin-bottom:10px;box-shadow:0 2px 8px #8c648008;
+}
+.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px}
+.summary{
+  min-width:0;background:linear-gradient(145deg,#fff7fb,#f8f4ff);
+  border-radius:11px;padding:9px 10px;
+}
+.summary small{display:block;color:#a28fa4;font-size:10px}
+.summary strong{display:block;font-size:17px;margin-top:4px;overflow-wrap:anywhere}
+.annual-list{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.annual-chip{
+  background:#faf6fc;border:1px solid #f0e8f2;border-radius:8px;
+  padding:5px 7px;font-size:10px;line-height:1.4;
+}
+.annual-chip strong{display:block;font-size:11px;color:#8d789b}
+.muted{color:var(--muted);font-size:11px;line-height:1.5}
+.month-table-wrap{background:white;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.month-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10px}
+.month-table th{
+  background:#f7f1f7;color:#8e8193;font-weight:700;
+  padding:7px 3px;border-bottom:1px solid var(--line);
+  position:sticky;top:0;z-index:1;
+}
+.month-table td{
+  padding:6px 3px;border-bottom:1px solid #f2edf2;
+  vertical-align:middle;overflow-wrap:anywhere;
+}
+.month-table tr:last-child td{border-bottom:0}
+.month-table th:nth-child(1),.month-table td:nth-child(1){width:17%;text-align:center}
+.month-table th:nth-child(2),.month-table td:nth-child(2){width:20%;text-align:right}
+.month-table th:nth-child(3),.month-table td:nth-child(3){width:35%;text-align:right}
+.month-table th:nth-child(4),.month-table td:nth-child(4){width:28%;text-align:right}
+.month-table .year-row td{
+  background:#fff4f8;color:#a16e8b;font-weight:750;
+  padding:5px 7px;text-align:left;font-size:11px;
+}
+.month-name{font-weight:700;font-size:11px;white-space:nowrap}
+.month-money{font-size:10px;white-space:nowrap}
+.month-balance{font-weight:750;font-size:10px;white-space:nowrap}
+.expense-cell{text-align:right}
+.expense-detail{font-size:9px;color:#9a8c9e;line-height:1.35}
+.expense-total{font-weight:700;color:#8d789b;font-size:10px;white-space:nowrap}
+.month-edit{
+  display:block;margin:3px 0 0 auto;padding:3px 6px;
+  font-size:9px;border-radius:6px;
+}
+.negative{color:#c77d83}
+.positive{color:#7eaa91}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.section-head h3{margin:0}
+.event{padding:9px 0;border-bottom:1px solid var(--line)}
+.event:last-child{border:0}
+.event-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.event-name{font-size:12px;font-weight:700;overflow-wrap:anywhere}
+.event-date{font-size:10px;color:var(--muted);margin-top:3px}
+.event-cost{font-size:12px;font-weight:750;white-space:nowrap}
+.actions{display:flex;gap:6px;margin-top:7px}
+.actions button{flex:1;padding:7px 5px;font-size:11px}
+.pill{font-size:9px;background:var(--purple2);color:#8978b2;border-radius:20px;padding:4px 7px;white-space:nowrap}
+.empty{text-align:center;padding:18px 8px;color:var(--muted);font-size:11px}
+label{display:block;font-size:11px;color:#928495;margin:10px 0}
+input,select,textarea{
+  width:100%;border:1px solid var(--line);border-radius:9px;
+  padding:10px;background:#fff;color:var(--ink);font-size:14px;margin-top:5px;
+}
 .row{display:flex;gap:8px;align-items:center}
 .row>*{flex:1;min-width:0}
-.month{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);gap:8px}
-.month:last-child{border:0}
-.month strong{font-size:13px}
-.month .amount{text-align:right;font-size:13px}
-.pill{font-size:10px;background:var(--purple2);color:#8978b2;border-radius:20px;padding:4px 8px}
-.event{padding:11px 0;border-bottom:1px solid var(--line)}
-.event:last-child{border:0}
-.event-top{display:flex;justify-content:space-between;gap:8px}
-.event-name{font-weight:650;font-size:13px}
-.event-date{font-size:11px;color:var(--muted);margin-top:4px}
-.event-cost{font-size:13px;font-weight:700;white-space:nowrap}
-.empty{text-align:center;padding:25px 10px;color:var(--muted);font-size:13px}
-.hidden{display:none!important}
-.modal{position:fixed;inset:0;background:#4d3e5066;z-index:10;display:flex;align-items:flex-end;justify-content:center}
-.modal-box{background:white;border-radius:22px 22px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom));width:100%;max-width:600px;max-height:90vh;overflow:auto}
+hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+.notice{
+  background:#fff8e9;color:#9a8053;padding:9px;border-radius:10px;
+  font-size:10px;line-height:1.5;margin-top:8px;
+}
+.modal{
+  position:fixed;inset:0;background:#4d3e5066;z-index:10;
+  display:flex;align-items:flex-end;justify-content:center;
+}
+.modal.hidden{display:none}
+.modal-box{
+  background:white;border-radius:20px 20px 0 0;padding:17px 15px;
+  padding-bottom:calc(20px + env(safe-area-inset-bottom));
+  width:100%;max-width:600px;max-height:88vh;overflow:auto;
+}
 .modal-head{display:flex;justify-content:space-between;align-items:center}
-.modal-head button{background:var(--pink2);color:#bd7898;padding:7px 11px}
-.actions{display:flex;gap:8px;margin-top:12px}
-.actions button{flex:1}
-.notice{background:#fff8e9;color:#9a8053;padding:11px;border-radius:12px;font-size:12px;line-height:1.6}
-hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.modal-head h2{margin:0}
+.modal-head button{background:var(--pink2);color:#bd7898;padding:7px 10px}
+.hidden{display:none!important}
+@media(min-width:600px){
+  main{padding:16px}
+  .month-table{font-size:12px}
+  .month-table td{padding:8px 6px}
+  .month-table th{padding:9px 6px}
+  .month-name,.month-money,.month-balance{font-size:12px}
+  .expense-detail{font-size:10px}
+}
 </style>
 </head>
 <body>
+
 <header>
-  <small>MY BEAUTY & SAVING PLAN</small>
-  <h1>美容プランナー ♡</h1>
+  <div class="header-top">
+    <span class="header-label">MY BEAUTY & SAVING PLAN</span>
+    <span class="header-year" id="periodLabel"></span>
+  </div>
 </header>
+
 <main id="app"></main>
+
 <nav>
-  <button data-tab="home" class="active"><span>⌂</span>ホーム</button>
-  <button data-tab="months"><span>▦</span>月別一覧</button>
+  <button data-tab="months" class="active"><span>▦</span>月別一覧</button>
   <button data-tab="events"><span>♡</span>予定管理</button>
-  <button data-tab="simulation"><span>✧</span>シミュレーション</button>
   <button data-tab="settings"><span>⚙</span>設定</button>
 </nav>
+
 <div id="modal" class="modal hidden">
   <div class="modal-box">
-    <div class="modal-head"><h2 id="modalTitle">予定</h2><button onclick="closeModal()">閉じる</button></div>
+    <div class="modal-head">
+      <h2 id="modalTitle">予定</h2>
+      <button onclick="closeModal()">閉じる</button>
+    </div>
     <div id="modalBody"></div>
   </div>
 </div>
+
 <script>
 const STORAGE_KEY="beautyPlanner_private_v1";
+
 const DEFAULT_DATA={
   balance:0,
   monthlySaving:0,
@@ -87,9 +187,9 @@ const DEFAULT_DATA={
   pending:[],
   deadlineNotes:[]
 };
+
 let data=loadData();
-let tab="home";
-let simulationResult=null;
+let tab="months";
 
 function loadData(){
   try{
@@ -101,246 +201,580 @@ function loadData(){
   }catch(e){}
   return structuredClone(DEFAULT_DATA);
 }
+
 function saveData(){
   localStorage.setItem(STORAGE_KEY,JSON.stringify(data));
 }
+
 function yen(n){
   return "¥"+Math.round(Number(n)||0).toLocaleString("ja-JP");
 }
+
 function esc(s){
-  return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  return String(s??"").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
 }
+
 function monthLabel(m){
   return m.slice(0,4)+"年"+Number(m.slice(5,7))+"月";
 }
+
+function yearOf(m){
+  return Number(m.slice(0,4));
+}
+
+function sortedMonths(){
+  return [...data.months].sort((a,b)=>a.month.localeCompare(b.month));
+}
+
 function monthData(){
-  const months=[...data.months].sort((a,b)=>a.month.localeCompare(b.month));
+  const months=sortedMonths();
   let balance=Number(data.balance)||0;
+
   return months.map(m=>{
     const saving=Number(m.saving)||0;
-    const expenses=data.events.filter(e=>e.month===m.month).reduce((s,e)=>s+(Number(e.amount)||0),0);
-    balance=balance+saving-expenses;
-    return {...m,saving,expenses,balance};
+    const events=data.events.filter(e=>e.month===m.month);
+    const expenses=events.reduce((s,e)=>s+(Number(e.amount)||0),0);
+    balance+=saving-expenses;
+
+    return {
+      ...m,
+      saving,
+      expenses,
+      balance,
+      events
+    };
   });
 }
+
+function annualExpenses(){
+  const result={};
+  data.events.forEach(e=>{
+    const year=yearOf(e.month);
+    result[year]=(result[year]||0)+(Number(e.amount)||0);
+  });
+  return result;
+}
+
+function annualSummaryHTML(){
+  const totals=annualExpenses();
+  const years=Object.keys(totals).map(Number).sort((a,b)=>a-b);
+
+  if(!years.length){
+    return '<div class="muted">支出予定はまだありません</div>';
+  }
+
+  return `<div class="annual-list">
+    ${years.map(y=>`
+      <div class="annual-chip">
+        <strong>${y}年</strong>
+        ${yen(totals[y])}
+      </div>
+    `).join("")}
+  </div>`;
+}
+
 function render(){
-  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+  document.querySelectorAll("nav button").forEach(b=>{
+    b.classList.toggle("active",b.dataset.tab===tab);
+  });
+
   const app=document.getElementById("app");
-  if(tab==="home")app.innerHTML=homeHTML();
+
   if(tab==="months")app.innerHTML=monthsHTML();
   if(tab==="events")app.innerHTML=eventsHTML();
-  if(tab==="simulation")app.innerHTML=simulationHTML();
   if(tab==="settings")app.innerHTML=settingsHTML();
-}
-function homeHTML(){
+
   const rows=monthData();
-  const now=new Date();
-  const key=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
-  const current=rows.find(m=>m.month===key);
-  const last=rows.length?rows[rows.length-1]:null;
-  const pending=data.pending.reduce((s,p)=>s+(Number(p.amount)||0),0);
-  return `
-  <h2>おかえりなさい ♡</h2>
-  <div class="grid">
-    <div class="metric"><small>現在の予定残高</small><strong>${yen(last?last.balance:data.balance)}</strong></div>
-    <div class="metric"><small>今月の貯金予定</small><strong>${yen(current?current.saving:0)}</strong></div>
-    <div class="metric"><small>今月の支出予定</small><strong>${yen(current?current.expenses:0)}</strong></div>
-    <div class="metric"><small>時期未定の出費</small><strong>${yen(pending)}</strong></div>
-  </div>
-  <div class="card" style="margin-top:13px">
-    <h3>直近の予定</h3>
-    ${data.events.length?data.events.slice().sort((a,b)=>(a.month||"").localeCompare(b.month||"")).slice(0,4).map(eventLine).join(""):'<div class="empty">予定はまだ登録されていません</div>'}
-    <button class="light" style="width:100%;margin-top:10px" onclick="switchTab('events')">予定を確認する</button>
-  </div>
-  <div class="card">
-    <h3>これからの計画</h3>
-    <p class="muted">貯金予定や出費予定を登録すると、月別残高と将来の見通しが自動で更新されるよ。</p>
-    <button onclick="openEvent()">＋ 出費予定を追加</button>
-  </div>`;
+  if(rows.length){
+    document.getElementById("periodLabel").textContent=
+      rows[0].month.replace("-",".")+" — "+rows[rows.length-1].month.replace("-",".");
+  }else{
+    document.getElementById("periodLabel").textContent="";
+  }
 }
-function eventLine(e){
-  return `<div class="event"><div class="event-top"><div><div class="event-name">${esc(e.name)}</div><div class="event-date">${esc(monthLabel(e.month))}</div></div><div class="event-cost">${yen(e.amount)}</div></div></div>`;
-}
+
 function monthsHTML(){
   const rows=monthData();
-  return `<h2>月別一覧</h2>
-  <div class="card">
-  ${rows.length?rows.map(m=>`<div class="month">
-    <div><strong>${monthLabel(m.month)}</strong><div class="muted">貯金 ${yen(m.saving)} ・ 支出 ${yen(m.expenses)}</div></div>
-    <div class="amount"><strong>${yen(m.balance)}</strong><div class="muted">支出後残高</div></div>
-    <button class="secondary" onclick="editSaving('${m.month}')">編集</button>
-  </div>`).join(""):'<div class="empty">月別データはまだありません。設定からデータを取り込んでね。</div>'}
-  </div>`;
+  const pendingTotal=data.pending.reduce((s,p)=>s+(Number(p.amount)||0),0);
+
+  let table="";
+
+  if(rows.length){
+    let previousYear=null;
+
+    table=rows.map(m=>{
+      const year=yearOf(m.month);
+      let yearRow="";
+
+      if(year!==previousYear){
+        previousYear=year;
+        yearRow=`<tr class="year-row"><td colspan="4">${year}年</td></tr>`;
+      }
+
+      const eventNames=m.events.length
+        ?m.events.map(e=>`${esc(e.name)} ${yen(e.amount)}`).join("<br>")
+        :'<span class="muted">—</span>';
+
+      const balanceClass=m.balance<0?"negative":"positive";
+
+      return `${yearRow}
+        <tr>
+          <td><span class="month-name">${Number(m.month.slice(5,7))}月</span></td>
+          <td><span class="month-money">${yen(m.saving)}</span></td>
+          <td class="expense-cell">
+            <div class="expense-total">${yen(m.expenses)}</div>
+            <div class="expense-detail">${eventNames}</div>
+          </td>
+          <td>
+            <div class="month-balance ${balanceClass}">${yen(m.balance)}</div>
+            <button class="secondary month-edit" onclick="editSaving('${m.month}')">貯金編集</button>
+          </td>
+        </tr>`;
+    }).join("");
+  }else{
+    table='<tr><td colspan="4"><div class="empty">月別データはまだありません。設定からデータを取り込んでね。</div></td></tr>';
+  }
+
+  return `
+    <div class="summary-grid">
+      <div class="summary">
+        <small>年間支出予定</small>
+        ${annualSummaryHTML()}
+      </div>
+      <div class="summary">
+        <small>時期未定の出費</small>
+        <strong>${yen(pendingTotal)}</strong>
+        <span class="muted">残高計算には含めない</span>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <h2>月別一覧</h2>
+      <span class="muted">${rows.length}か月分</span>
+    </div>
+
+    <div class="month-table-wrap">
+      <table class="month-table">
+        <thead>
+          <tr>
+            <th>月</th>
+            <th>貯金</th>
+            <th>支出予定</th>
+            <th>支出後残高</th>
+          </tr>
+        </thead>
+        <tbody>${table}</tbody>
+      </table>
+    </div>
+
+    ${data.deadlineNotes.length?`
+      <div class="card" style="margin-top:9px">
+        <h3>期限・メモ</h3>
+        ${data.deadlineNotes.map(n=>`
+          <div class="event">
+            <strong>${esc(monthLabel(n.month))}</strong>
+            <span class="muted">${esc(n.name)}</span>
+          </div>
+        `).join("")}
+      </div>
+    `:""}
+  `;
 }
+
 function eventsHTML(){
   const events=[...data.events].sort((a,b)=>(a.month||"").localeCompare(b.month||""));
-  return `<h2>予定管理</h2>
-  <button style="width:100%;margin-bottom:12px" onclick="openEvent()">＋ 出費予定を追加</button>
-  <div class="card"><h3>月が決まっている出費</h3>
-  ${events.length?events.map(e=>`<div class="event"><div class="event-top">
-    <div><div class="event-name">${esc(e.name)}</div><div class="event-date">${esc(monthLabel(e.month))}</div></div>
-    <div class="event-cost">${yen(e.amount)}</div></div>
-    <div class="actions"><button class="secondary" onclick="openEvent('${e.id}')">編集</button><button class="danger" onclick="deleteEvent('${e.id}')">削除</button></div>
-  </div>`).join(""):'<div class="empty">出費予定はまだありません</div>'}
-  </div>
-  <div class="card"><div class="row"><h3>時期未定の出費</h3><span class="pill">残高計算には含めない</span></div>
-  ${data.pending.length?data.pending.map(p=>`<div class="event"><div class="event-top"><div class="event-name">${esc(p.name)}</div><div class="event-cost">${yen(p.amount)}</div></div><div class="actions"><button class="secondary" onclick="openPending('${p.id}')">編集</button><button class="danger" onclick="deletePending('${p.id}')">削除</button><button class="light" onclick="schedulePending('${p.id}')">月を決める</button></div></div>`).join(""):'<div class="empty">時期未定の出費はありません</div>'}
-  <button class="light" style="width:100%;margin-top:10px" onclick="openPending()">＋ 時期未定の出費を追加</button>
-  </div>
-  ${data.deadlineNotes.length?`<div class="card"><h3>期限・メモ</h3>${data.deadlineNotes.map(n=>`<div class="event"><strong>${esc(monthLabel(n.month))}</strong>　${esc(n.name)}</div>`).join("")}</div>`:""}`;
+
+  return `
+    <div class="section-head">
+      <h2>予定管理</h2>
+      <button onclick="openEvent()">＋ 追加</button>
+    </div>
+
+    <div class="card">
+      <div class="section-head">
+        <h3>月が決まっている出費</h3>
+        <span class="pill">${events.length}件</span>
+      </div>
+
+      ${events.length?events.map(e=>`
+        <div class="event">
+          <div class="event-top">
+            <div>
+              <div class="event-name">${esc(e.name)}</div>
+              <div class="event-date">${esc(monthLabel(e.month))}</div>
+            </div>
+            <div class="event-cost">${yen(e.amount)}</div>
+          </div>
+          <div class="actions">
+            <button class="secondary" onclick="openEvent('${e.id}')">編集</button>
+            <button class="danger" onclick="deleteEvent('${e.id}')">削除</button>
+          </div>
+        </div>
+      `).join(""):'<div class="empty">出費予定はまだありません</div>'}
+    </div>
+
+    <div class="card">
+      <div class="section-head">
+        <h3>時期未定の出費</h3>
+        <span class="pill">残高計算には含めない</span>
+      </div>
+
+      ${data.pending.length?data.pending.map(p=>`
+        <div class="event">
+          <div class="event-top">
+            <div class="event-name">${esc(p.name)}</div>
+            <div class="event-cost">${yen(p.amount)}</div>
+          </div>
+          <div class="actions">
+            <button class="secondary" onclick="openPending('${p.id}')">編集</button>
+            <button class="danger" onclick="deletePending('${p.id}')">削除</button>
+            <button class="light" onclick="schedulePending('${p.id}')">月を決める</button>
+          </div>
+        </div>
+      `).join(""):'<div class="empty">時期未定の出費はありません</div>'}
+
+      <button class="light" style="width:100%;margin-top:9px" onclick="openPending()">
+        ＋ 時期未定の出費を追加
+      </button>
+    </div>
+  `;
 }
-function simulationHTML(){
-  const rows=monthData();
-  return `<h2>シミュレーション</h2>
-  <div class="card">
-    <p class="muted">毎月の貯金額を一定にした場合の試算ができるよ。元の予定データは変更されません。</p>
-    <label>シミュレーション用の毎月の貯金額
-      <input id="simSaving" type="number" min="0" step="1000" value="${esc(data.monthlySaving)}">
-    </label>
-    <label>初期残高
-      <input id="simBalance" type="number" step="1000" value="${esc(data.balance)}">
-    </label>
-    <button style="width:100%" onclick="runSimulation()">試算する</button>
-  </div>
-  <div id="simResult">${simulationResult||'<div class="empty">条件を入力して試算してね</div>'}</div>`;
-}
+
 function settingsHTML(){
-  return `<h2>設定</h2>
-  <div class="card">
-    <h3>基本設定</h3>
-    <label>初期残高<input id="balance" type="number" step="1000" value="${esc(data.balance)}"></label>
-    <label>シミュレーション用の毎月の貯金額<input id="monthlySaving" type="number" min="0" step="1000" value="${esc(data.monthlySaving)}"></label>
-    <button style="width:100%" onclick="saveSettings()">保存する</button>
-  </div>
-  <div class="card">
-    <h3>データの取り込み</h3>
-    <p class="muted">個人データはこのiPhone内に保存され、GitHubの公開コードには書き込まれません。</p>
-    <label>バックアップデータ（JSON）を貼り付け
-      <textarea id="importText" rows="5" placeholder="バックアップデータをここに貼り付け"></textarea>
-    </label>
-    <button class="secondary" style="width:100%" onclick="importData()">データを読み込む</button>
-    <hr>
-    <button class="light" style="width:100%" onclick="exportData()">バックアップを書き出す</button>
-    <p class="muted">バックアップは大切に保管してね。</p>
-  </div>
-  <div class="card">
-    <h3>データについて</h3>
-    <p class="muted">このアプリのデータはブラウザのローカル保存領域に保存されます。サイトデータを消去した場合は、バックアップから復元してください。</p>
-    <button class="danger" style="width:100%" onclick="resetData()">アプリのデータを初期化</button>
-  </div>`;
+  return `
+    <h2>設定</h2>
+
+    <div class="card">
+      <h3>基本設定</h3>
+      <label>
+        初期残高
+        <input id="balance" type="number" step="1000" value="${esc(data.balance)}">
+      </label>
+      <label>
+        シミュレーション用の毎月の貯金額
+        <input id="monthlySaving" type="number" min="0" step="1000" value="${esc(data.monthlySaving)}">
+      </label>
+      <button style="width:100%" onclick="saveSettings()">保存する</button>
+    </div>
+
+    <div class="card">
+      <h3>貯金シミュレーション</h3>
+      <p class="muted">ここで入力した金額で試算します。元の月別予定は変更されません。</p>
+      <label>
+        シミュレーション用の毎月の貯金額
+        <input id="simSaving" type="number" min="0" step="1000" value="${esc(data.monthlySaving)}">
+      </label>
+      <label>
+        初期残高
+        <input id="simBalance" type="number" step="1000" value="${esc(data.balance)}">
+      </label>
+      <button style="width:100%" onclick="runSimulation()">試算する</button>
+      <div id="simResult"></div>
+    </div>
+
+    <div class="card">
+      <h3>データの取り込み・バックアップ</h3>
+      <p class="muted">
+        個人データはこのiPhone内に保存され、GitHubの公開コードには書き込まれません。
+      </p>
+      <label>
+        バックアップデータ（JSON）を貼り付け
+        <textarea id="importText" rows="5" placeholder="バックアップデータをここに貼り付け"></textarea>
+      </label>
+      <button class="secondary" style="width:100%" onclick="importData()">データを読み込む</button>
+      <hr>
+      <button class="light" style="width:100%" onclick="exportData()">バックアップを書き出す</button>
+      <p class="muted">バックアップは大切に保管してね。</p>
+    </div>
+
+    <div class="card">
+      <h3>データについて</h3>
+      <p class="muted">
+        このアプリのデータはブラウザのローカル保存領域に保存されます。
+        サイトデータを消去した場合は、バックアップから復元してください。
+      </p>
+      <button class="danger" style="width:100%" onclick="resetData()">アプリのデータを初期化</button>
+    </div>
+  `;
 }
-function switchTab(t){tab=t;simulationResult=null;render();window.scrollTo(0,0)}
-document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
+
+function switchTab(t){
+  tab=t;
+  render();
+  window.scrollTo(0,0);
+}
+
+document.querySelectorAll("nav button").forEach(b=>{
+  b.addEventListener("click",()=>switchTab(b.dataset.tab));
+});
+
 function openModal(title,html){
   document.getElementById("modalTitle").textContent=title;
   document.getElementById("modalBody").innerHTML=html;
   document.getElementById("modal").classList.remove("hidden");
 }
-function closeModal(){document.getElementById("modal").classList.add("hidden")}
+
+function closeModal(){
+  document.getElementById("modal").classList.add("hidden");
+}
+
 function openEvent(id){
   const e=id?data.events.find(x=>x.id===id):null;
+
   openModal(e?"出費予定を編集":"出費予定を追加",`
-  <label>予定名<input id="eName" value="${esc(e?.name||"")}" placeholder="例：美容施術"></label>
-  <label>支出する年月<input id="eMonth" type="month" value="${esc(e?.month||"")}"></label>
-  <label>金額<input id="eAmount" type="number" min="0" step="1000" value="${esc(e?.amount??"")}"></label>
-  <button style="width:100%;margin-top:12px" onclick="saveEvent('${id||""}')">保存する</button>`);
+    <label>
+      予定名
+      <input id="eName" value="${esc(e?.name||"")}" placeholder="例：美容施術">
+    </label>
+    <label>
+      支出する年月
+      <input id="eMonth" type="month" value="${esc(e?.month||"")}">
+    </label>
+    <label>
+      金額
+      <input id="eAmount" type="number" min="0" step="1000" value="${esc(e?.amount??"")}">
+    </label>
+    <button style="width:100%;margin-top:12px" onclick="saveEvent('${id||""}')">保存する</button>
+  `);
 }
+
 function saveEvent(id){
   const name=document.getElementById("eName").value.trim();
   const month=document.getElementById("eMonth").value;
   const amount=Number(document.getElementById("eAmount").value);
-  if(!name||!month||!Number.isFinite(amount)||amount<0){alert("予定名・年月・金額を入力してね");return}
-  if(id){Object.assign(data.events.find(x=>x.id===id),{name,month,amount})}
-  else data.events.push({id:crypto.randomUUID(),name,month,amount});
-  saveData();closeModal();render();
+
+  if(!name||!month||!Number.isFinite(amount)||amount<0){
+    alert("予定名・年月・金額を入力してね");
+    return;
+  }
+
+  if(id){
+    const target=data.events.find(x=>x.id===id);
+    if(target)Object.assign(target,{name,month,amount});
+  }else{
+    data.events.push({id:crypto.randomUUID(),name,month,amount});
+  }
+
+  saveData();
+  closeModal();
+  render();
 }
+
 function deleteEvent(id){
   if(!confirm("この予定を削除する？"))return;
-  data.events=data.events.filter(e=>e.id!==id);saveData();render();
+  data.events=data.events.filter(e=>e.id!==id);
+  saveData();
+  render();
 }
+
 function openPending(id){
   const p=id?data.pending.find(x=>x.id===id):null;
+
   openModal(p?"時期未定の出費を編集":"時期未定の出費を追加",`
-  <label>予定名<input id="pName" value="${esc(p?.name||"")}" placeholder="例：携帯"></label>
-  <label>金額<input id="pAmount" type="number" min="0" step="1000" value="${esc(p?.amount??"")}"></label>
-  <button style="width:100%;margin-top:12px" onclick="savePending('${id||""}')">保存する</button>`);
+    <label>
+      予定名
+      <input id="pName" value="${esc(p?.name||"")}" placeholder="例：携帯">
+    </label>
+    <label>
+      金額
+      <input id="pAmount" type="number" min="0" step="1000" value="${esc(p?.amount??"")}">
+    </label>
+    <button style="width:100%;margin-top:12px" onclick="savePending('${id||""}')">保存する</button>
+  `);
 }
+
 function savePending(id){
   const name=document.getElementById("pName").value.trim();
   const amount=Number(document.getElementById("pAmount").value);
-  if(!name||!Number.isFinite(amount)||amount<0){alert("予定名と金額を入力してね");return}
-  if(id)Object.assign(data.pending.find(p=>p.id===id),{name,amount});
-  else data.pending.push({id:crypto.randomUUID(),name,amount});
-  saveData();closeModal();render();
+
+  if(!name||!Number.isFinite(amount)||amount<0){
+    alert("予定名と金額を入力してね");
+    return;
+  }
+
+  if(id){
+    const target=data.pending.find(x=>x.id===id);
+    if(target)Object.assign(target,{name,amount});
+  }else{
+    data.pending.push({id:crypto.randomUUID(),name,amount});
+  }
+
+  saveData();
+  closeModal();
+  render();
 }
+
 function deletePending(id){
   if(!confirm("この項目を削除する？"))return;
-  data.pending=data.pending.filter(p=>p.id!==id);saveData();render();
+  data.pending=data.pending.filter(p=>p.id!==id);
+  saveData();
+  render();
 }
+
 function schedulePending(id){
   const p=data.pending.find(x=>x.id===id);
+  if(!p)return;
+
   openModal("支出月を決める",`
-  <p>${esc(p.name)}　${yen(p.amount)}</p>
-  <label>支出する年月<input id="scheduleMonth" type="month"></label>
-  <button style="width:100%" onclick="confirmSchedule('${id}')">月別予定に移す</button>`);
+    <p class="muted">${esc(p.name)}　${yen(p.amount)}</p>
+    <label>
+      支出する年月
+      <input id="scheduleMonth" type="month">
+    </label>
+    <button style="width:100%" onclick="confirmSchedule('${id}')">月別予定に移す</button>
+  `);
 }
+
 function confirmSchedule(id){
   const month=document.getElementById("scheduleMonth").value;
-  if(!month){alert("年月を選んでね");return}
+  if(!month){
+    alert("年月を選んでね");
+    return;
+  }
+
   const p=data.pending.find(x=>x.id===id);
-  data.events.push({id:crypto.randomUUID(),name:p.name,month,amount:p.amount});
+  if(!p)return;
+
+  data.events.push({
+    id:crypto.randomUUID(),
+    name:p.name,
+    month,
+    amount:p.amount
+  });
+
   data.pending=data.pending.filter(x=>x.id!==id);
-  saveData();closeModal();render();
+  saveData();
+  closeModal();
+  render();
 }
+
 function editSaving(month){
   const m=data.months.find(x=>x.month===month);
+  if(!m)return;
+
   openModal(monthLabel(month)+"の貯金予定",`
-  <label>貯金予定額<input id="savingValue" type="number" min="0" step="1000" value="${esc(m.saving)}"></label>
-  <button style="width:100%" onclick="saveSaving('${month}')">保存する</button>`);
+    <label>
+      貯金予定額
+      <input id="savingValue" type="number" min="0" step="1000" value="${esc(m.saving)}">
+    </label>
+    <button style="width:100%" onclick="saveSaving('${month}')">保存する</button>
+  `);
 }
+
 function saveSaving(month){
   const value=Number(document.getElementById("savingValue").value);
-  if(!Number.isFinite(value)||value<0){alert("正しい金額を入力してね");return}
-  data.months.find(x=>x.month===month).saving=value;
-  saveData();closeModal();render();
+
+  if(!Number.isFinite(value)||value<0){
+    alert("正しい金額を入力してね");
+    return;
+  }
+
+  const target=data.months.find(x=>x.month===month);
+  if(!target)return;
+
+  target.saving=value;
+  saveData();
+  closeModal();
+  render();
 }
+
 function saveSettings(){
   const balance=Number(document.getElementById("balance").value);
   const monthlySaving=Number(document.getElementById("monthlySaving").value);
-  if(!Number.isFinite(balance)||!Number.isFinite(monthlySaving)||monthlySaving<0){alert("正しい金額を入力してね");return}
-  data.balance=balance;data.monthlySaving=monthlySaving;saveData();alert("保存したよ");render();
+
+  if(!Number.isFinite(balance)||!Number.isFinite(monthlySaving)||monthlySaving<0){
+    alert("正しい金額を入力してね");
+    return;
+  }
+
+  data.balance=balance;
+  data.monthlySaving=monthlySaving;
+  saveData();
+  alert("保存したよ");
+  render();
 }
+
 function runSimulation(){
   const saving=Number(document.getElementById("simSaving").value);
   let balance=Number(document.getElementById("simBalance").value);
-  if(!Number.isFinite(saving)||saving<0||!Number.isFinite(balance)){alert("金額を確認してね");return}
-  const rows=[...data.months].sort((a,b)=>a.month.localeCompare(b.month));
-  if(!rows.length){document.getElementById("simResult").innerHTML='<div class="empty">先に月別データを取り込んでね</div>';return}
+
+  if(!Number.isFinite(saving)||saving<0||!Number.isFinite(balance)){
+    alert("金額を確認してね");
+    return;
+  }
+
+  const rows=sortedMonths();
+
+  if(!rows.length){
+    document.getElementById("simResult").innerHTML=
+      '<div class="empty">先に月別データを取り込んでね</div>';
+    return;
+  }
+
   const result=rows.map(m=>{
-    const expenses=data.events.filter(e=>e.month===m.month).reduce((s,e)=>s+(Number(e.amount)||0),0);
+    const expenses=data.events
+      .filter(e=>e.month===m.month)
+      .reduce((s,e)=>s+(Number(e.amount)||0),0);
+
     balance+=saving-expenses;
-    return `<div class="month"><strong>${monthLabel(m.month)}</strong><div class="amount">${yen(balance)}</div></div>`;
+
+    return `
+      <div class="event">
+        <div class="event-top">
+          <span class="event-name">${monthLabel(m.month)}</span>
+          <strong class="event-cost">${yen(balance)}</strong>
+        </div>
+      </div>
+    `;
   }).join("");
-  document.getElementById("simResult").innerHTML=`<div class="card"><h3>試算結果</h3>${result}</div>`;
+
+  document.getElementById("simResult").innerHTML=`
+    <div class="card" style="margin-top:10px">
+      <h3>試算結果</h3>
+      ${result}
+    </div>
+  `;
 }
+
 function exportData(){
   const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
   const url=URL.createObjectURL(blob);
-  const a=document.createElement("a");a.href=url;a.download="beauty-planner-backup.json";a.click();
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="beauty-planner-backup.json";
+  a.click();
   URL.revokeObjectURL(url);
 }
+
 function importData(){
   try{
     const parsed=JSON.parse(document.getElementById("importText").value);
-    if(!parsed||!Array.isArray(parsed.months)||!Array.isArray(parsed.events)||!Array.isArray(parsed.pending))throw new Error();
+
+    if(!parsed||!Array.isArray(parsed.months)||
+       !Array.isArray(parsed.events)||!Array.isArray(parsed.pending)){
+      throw new Error();
+    }
+
     data={...structuredClone(DEFAULT_DATA),...parsed};
-    saveData();alert("データを読み込んだよ");render();
-  }catch(e){alert("データを読み込めませんでした。内容を確認してね。")}
+    saveData();
+    alert("データを読み込んだよ");
+    render();
+  }catch(e){
+    alert("データを読み込めませんでした。内容を確認してね。");
+  }
 }
+
 function resetData(){
   if(!confirm("このiPhoneに保存したデータをすべて初期化する？"))return;
-  localStorage.removeItem(STORAGE_KEY);data=structuredClone(DEFAULT_DATA);saveData();render();
+
+  localStorage.removeItem(STORAGE_KEY);
+  data=structuredClone(DEFAULT_DATA);
+  saveData();
+  render();
 }
+
 render();
 </script>
 </body>
