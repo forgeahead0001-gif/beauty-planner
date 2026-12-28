@@ -238,8 +238,8 @@ choices.sort((a,b)=>a.amount-b.amount||a.name.localeCompare(b.name,"ja"));
 return choices;
 }
 
-/* 同じプルダウンを追加する */
-function monthExpenseSelectHTML(month,eventId="",selectedTemplateId="",index=0){
+/* 空欄プルダウンの数だけを管理。選択しても勝手に補充しない */
+function monthExpenseSelectHTML(month,eventId="",selectedTemplateId=""){
 const choices=buildExpenseChoices();
 return `<select class="expense-select" aria-label="${monthLabel(month)}の支出項目"
 onchange="changeMonthExpense('${month}',this,'${eventId}')">
@@ -248,17 +248,22 @@ onchange="changeMonthExpense('${month}',this,'${eventId}')">
 ${choices.map(t=>`<option value="${esc(t.id)}" ${selectedTemplateId===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}
 </select>`;
 }
+
+/* 追加操作をした時だけ空欄プルダウンを1つ増やす */
 function addMonthDropdown(month){
-monthDropdownCounts[month]=(monthDropdownCounts[month]||1)+1;
+const current=monthDropdownCounts[month]??(data.events.filter(e=>e.month===month).length===0?1:0);
+monthDropdownCounts[month]=current+1;
 render();
 }
 
 function changeMonthExpense(month,select,eventId=""){
 const selectedValue=select.value;
+
 if(selectedValue==="__add__"){
 addMonthDropdown(month);
 return;
 }
+
 if(!selectedValue){
 if(eventId){
 if(!confirm("この月の支出項目を外す？")){render();return}
@@ -268,8 +273,10 @@ saveData();
 render();
 return;
 }
+
 const template=data.templates.find(t=>t.id===selectedValue);
 if(!template){render();return}
+
 if(eventId){
 const event=data.events.find(e=>e.id===eventId);
 if(event){
@@ -279,8 +286,9 @@ event.amount=Number(template.amount)||0;
 }
 }else{
 data.events.push({id:makeId(),templateId:template.id,name:template.name,month,amount:Number(template.amount)||0});
-monthDropdownCounts[month]=Math.max(1,(monthDropdownCounts[month]||1)-1);
+monthDropdownCounts[month]=Math.max(0,(monthDropdownCounts[month]??1)-1);
 }
+
 migrateTemplates(data);
 saveData();
 render();
@@ -320,10 +328,13 @@ const balanceCell=isFirst?`<input class="month-input" type="number" step="1000" 
 const afterCell=isFirst?`<input class="month-input" type="number" step="1000" inputmode="numeric" aria-label="${monthLabel(month)}の支出後残高" value="${m.balance}" onchange="saveMonthAfterBalance(this,'${month}')">`:`<span class="after-balance ${afterClass}">${yen(m.balance)}</span>`;
 
 const expenseItems=m.events.map(e=>`<div class="expense-item">${monthExpenseSelectHTML(month,e.id,e.templateId)}</div>`).join("");
-const blankCount=Math.max(1,monthDropdownCounts[month]||1);
-const blankDropdowns=Array.from({length:blankCount},(_,i)=>`<div class="expense-item">${monthExpenseSelectHTML(month,"","",i)}</div>`).join("");
+
+const blankCount=monthDropdownCounts[month]??(m.events.length===0?1:0);
+const blankDropdowns=Array.from({length:blankCount},()=>`<div class="expense-item">${monthExpenseSelectHTML(month,"","")}</div>`).join("");
+
 const expenseCell=`<div class="expense-list">${expenseItems}${blankDropdowns}</div>`;
 const expenseTotalCell=m.events.length?`<div class="expense-list">${m.events.map(e=>`<div class="expense-item"><span class="expense-item-amount">${yen(e.amount)}</span></div>`).join("")}</div>`:"";
+
 return yearRow+`<tr>
 <td><span class="month-name">${Number(month.slice(5,7))}月</span></td>
 <td class="month-saving">${savingCell}</td>
