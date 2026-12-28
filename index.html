@@ -348,7 +348,11 @@ function saveData(){
 }
 
 function yen(n){
-  return "¥"+Math.round(Number(n)||0).toLocaleString("ja-JP");
+  n=Math.round(Number(n)||0);
+  if(n!==0&&n%10000===0){
+    return "¥"+(n/10000).toLocaleString("ja-JP")+"万";
+  }
+  return "¥"+n.toLocaleString("ja-JP");
 }
 
 function savingLabel(n){
@@ -556,7 +560,6 @@ function buildExpenseChoices(){
   return choices;
 }
 
-/* 月ごとに最初は1個だけ。追加操作をした場合だけ2個目を表示 */
 function monthExpenseSelectHTML(month,index=0){
   const choices=buildExpenseChoices();
 
@@ -579,7 +582,7 @@ function changeMonthExpense(month,select){
   const selectedValue=select.value;
 
   if(selectedValue==="__add__"){
-    const currentCount=monthDropdownCounts[month]||1;
+    const currentCount=Math.min(2,Math.max(1,monthDropdownCounts[month]||1));
 
     if(currentCount<2){
       monthDropdownCounts[month]=2;
@@ -654,7 +657,8 @@ function monthsHTML(){
             onchange="saveMonthAfterBalance(this,'${month}')">`
         :`<span class="after-balance ${afterClass}">${yen(m.balance)}</span>`;
 
-      const dropdownCount=Math.min(2,Math.max(1,monthDropdownCounts[month]||1));
+      const requestedSlots=Math.min(2,Math.max(1,monthDropdownCounts[month]||1));
+      const dropdownCount=Math.max(0,requestedSlots-m.events.length);
 
       const expenseItems=m.events.map(e=>`
         <div class="expense-item">
@@ -663,13 +667,13 @@ function monthsHTML(){
         </div>
       `).join("");
 
-      const dropdowns=Array.from({length:dropdownCount},(_,i=0)=>`
+      const dropdowns=Array.from({length:dropdownCount},(_,i)=>`
         ${monthExpenseSelectHTML(month,i)}
       `).join("");
 
       const expenseCell=`
         <div class="expense-list">${expenseItems}</div>
-        <div class="expense-select-list">${dropdowns}</div>
+        ${dropdownCount?`<div class="expense-select-list">${dropdowns}</div>`:""}
       `;
 
       const expenseTotalCell=m.events.length
