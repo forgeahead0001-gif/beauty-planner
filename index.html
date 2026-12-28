@@ -100,7 +100,9 @@ h3{font-size:12px;margin:0 0 7px}
 .month-table th:nth-child(2),.month-table td:nth-child(2){width:17%}
 .month-table th:nth-child(3),.month-table td:nth-child(3){width:19%}
 .month-table th:nth-child(4),.month-table td:nth-child(4){width:20%}
-.month-table th:nth-child(5),.month-table td:nth-child(5){width:14%;text-align:left;padding-left:1px}
+.month-table th:nth-child(5),.month-table td:nth-child(5){
+  width:14%;text-align:right;padding-left:1px;padding-right:4px;
+}
 .month-table th:nth-child(6),.month-table td:nth-child(6){width:21%}
 .month-table .year-row td{
   background:#fff4f8;color:#a16e8b;font-weight:750;
@@ -112,7 +114,9 @@ h3{font-size:12px;margin:0 0 7px}
   font-size:9px;color:#9a8c9e;line-height:1.1;
   overflow-wrap:anywhere;text-align:right;
 }
-.expense-amount{font-weight:650;font-size:9px;white-space:nowrap;text-align:left}
+.expense-amount{
+  font-weight:650;font-size:9px;white-space:nowrap;text-align:right;
+}
 .after-balance{font-weight:750;font-size:9px;white-space:nowrap}
 .negative{color:#c77d83}
 .positive{color:#7eaa91}
@@ -150,13 +154,15 @@ h3{font-size:12px;margin:0 0 7px}
   margin-bottom:4px;
 }
 .expense-item{
-  display:flex;justify-content:space-between;align-items:center;
+  display:flex;justify-content:flex-end;align-items:center;
   gap:3px;font-size:9px;line-height:1.15;
 }
 .expense-item-name{
   min-width:0;overflow-wrap:anywhere;text-align:right;color:#9a8c9e;
 }
-.expense-item-amount{white-space:nowrap;font-weight:650;text-align:left}
+.expense-item-amount{
+  white-space:nowrap;font-weight:650;text-align:right;
+}
 .event{padding:8px 0;border-bottom:1px solid var(--line)}
 .event:last-child{border:0}
 .event-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
@@ -663,7 +669,6 @@ function monthsHTML(){
       const expenseItems=m.events.map(e=>`
         <div class="expense-item">
           <span class="expense-item-name">${esc(e.name)}</span>
-          <span class="expense-item-amount">${yen(e.amount)}</span>
         </div>
       `).join("");
 
