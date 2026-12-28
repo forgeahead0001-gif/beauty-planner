@@ -135,16 +135,15 @@ h3{font-size:12px;margin:0 0 7px}
 .after-control .balance-value{
   min-width:0;overflow-wrap:anywhere;text-align:right;
 }
-.zero-btn{
-  flex:0 0 23px;width:23px;height:23px;padding:0;
-  border-radius:6px;background:var(--purple2);color:#8876b1;
-  font-size:10px;
-}
 .expense-select{
   display:block;width:100%;min-width:0;height:27px;
   margin:0;padding:2px 2px;border:1px solid #eadde8;
   border-radius:6px;background:#fff;color:var(--ink);
   font-size:9px;appearance:auto;-webkit-appearance:menulist;
+}
+.expense-select-row{
+  display:flex;flex-direction:column;gap:3px;
+  width:100%;margin:2px 0;
 }
 .event{padding:8px 0;border-bottom:1px solid var(--line)}
 .event:last-child{border:0}
@@ -164,11 +163,6 @@ input,select,textarea{
 select{
   appearance:auto;-webkit-appearance:menulist;
   min-height:42px;display:block;opacity:1;
-}
-#eTemplate{
-  width:100%;min-height:48px;padding:10px 12px;
-  background-color:#fff;border:1px solid #e8dce8;
-  border-radius:9px;color:#62596a;font-size:15px;
 }
 hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 .notice{
@@ -246,8 +240,9 @@ const DEFAULT_DATA={
 
 let data=loadData();
 let tab="months";
-let annualYear=new Date().getFullYear();
+let annualYear=Number(getDisplayStartMonth().slice(0,4));
 let eventReturnId="";
+let monthDropdownCounts={};
 
 function makeId(){
   return window.crypto&&crypto.randomUUID
@@ -306,7 +301,6 @@ function migrateTemplates(target){
 
     if(keys.has(key))return;
     keys.add(key);
-
     unique.push({id:t.id||makeId(),name,amount});
   });
 
@@ -390,22 +384,18 @@ function hasFixedZeroSaving(month){
   return data.events.some(e=>e.month===previous&&isLiposuctionEvent(e));
 }
 
-/* 表示開始月より前の履歴は従来どおり保持。
-   表示開始月だけ手入力、それ以降は基本貯金額で自動計算。 */
 function savingForMonth(month,baseSaving=data.monthlySaving){
   if(hasFixedZeroSaving(month))return 0;
 
   const start=getDisplayStartMonth();
 
-  if(month<=start&&Object.prototype.hasOwnProperty.call(data.monthlySavingOverrides,month)){
+  if(month===start&&Object.prototype.hasOwnProperty.call(data.monthlySavingOverrides,month)){
     return Math.max(0,Number(data.monthlySavingOverrides[month])||0);
   }
 
   return Math.max(0,Number(baseSaving)||0);
 }
 
-/* 表示開始月より前の履歴を計算に含め、
-   表示開始月の3項目だけ手入力値を反映する。 */
 function monthData(){
   const months=sortedMonths();
   const start=getDisplayStartMonth();
@@ -418,14 +408,12 @@ function monthData(){
     const expenses=events.reduce((s,e)=>s+(Number(e.amount)||0),0);
 
     const calculatedBefore=balance+saving;
-
     const beforeExpenseBalance=
       month===start&&Object.prototype.hasOwnProperty.call(data.balanceBeforeOverrides,month)
         ?Number(data.balanceBeforeOverrides[month])||0
         :calculatedBefore;
 
     const calculatedAfter=beforeExpenseBalance-expenses;
-
     const afterBalance=
       month===start&&Object.prototype.hasOwnProperty.call(data.balanceOverrides,month)
         ?Number(data.balanceOverrides[month])||0
@@ -433,14 +421,7 @@ function monthData(){
 
     balance=afterBalance;
 
-    return {
-      ...m,
-      saving,
-      beforeExpenseBalance,
-      expenses,
-      balance,
-      events
-    };
+    return {...m,saving,beforeExpenseBalance,expenses,balance,events};
   });
 }
 
@@ -476,7 +457,6 @@ function changeAnnualYear(direction){
   render();
 }
 
-/* 表示開始月の貯金額を手入力 */
 function saveMonthSaving(input,month){
   if(hasFixedZeroSaving(month)){
     input.value="0";
@@ -495,7 +475,6 @@ function saveMonthSaving(input,month){
   render();
 }
 
-/* 表示開始月の貯金残高を手入力 */
 function saveMonthBalance(input,month){
   const value=Number(input.value);
 
@@ -510,7 +489,6 @@ function saveMonthBalance(input,month){
   render();
 }
 
-/* 表示開始月の支出後残高を手入力 */
 function saveMonthAfterBalance(input,month){
   const value=Number(input.value);
 
@@ -566,15 +544,16 @@ function buildExpenseChoices(){
   return choices;
 }
 
-/* 月別一覧の支出欄から直接項目を選択 */
-function monthExpenseSelectHTML(month,eventId="",selectedId=""){
+/* 月別一覧の各月に表示するプルダウン */
+function monthExpenseSelectHTML(month,eventId="",selectedId="",rowIndex=0){
   const choices=buildExpenseChoices();
 
   return `
     <select class="expense-select"
       aria-label="${monthLabel(month)}の支出項目"
       onchange="changeMonthExpense('${month}','${eventId}',this)">
-      <option value="">支出項目を選択</option>
+      <option value="__add__">＋ 項目を追加</option>
+      <option value="" ${!selectedId?"selected":""}>支出項目を選択</option>
       ${choices.map(t=>`
         <option value="${esc(t.id)}" ${t.id===selectedId?"selected":""}>
           ${esc(t.name)}
@@ -584,33 +563,29 @@ function monthExpenseSelectHTML(month,eventId="",selectedId=""){
   `;
 }
 
+/* 「項目を追加」を選ぶと、その月の追加用プルダウンを増やす */
 function changeMonthExpense(month,eventId,select){
-  const templateId=select.value;
+  const selectedValue=select.value;
+
+  if(selectedValue==="__add__"){
+    monthDropdownCounts[month]=(monthDropdownCounts[month]||0)+1;
+    render();
+    return;
+  }
+
+  if(!selectedValue)return;
+
+  const template=data.templates.find(t=>t.id===selectedValue);
+  if(!template)return;
 
   if(eventId){
     const existing=data.events.find(e=>e.id===eventId);
     if(!existing)return;
 
-    if(!templateId){
-      if(!confirm("この月の支出項目を削除する？")){
-        render();
-        return;
-      }
-      data.events=data.events.filter(e=>e.id!==eventId);
-    }else{
-      const template=data.templates.find(t=>t.id===templateId);
-      if(!template)return;
-
-      existing.templateId=template.id;
-      existing.name=template.name;
-      existing.amount=Number(template.amount)||0;
-    }
+    existing.templateId=template.id;
+    existing.name=template.name;
+    existing.amount=Number(template.amount)||0;
   }else{
-    if(!templateId)return;
-
-    const template=data.templates.find(t=>t.id===templateId);
-    if(!template)return;
-
     data.events.push({
       id:makeId(),
       templateId:template.id,
@@ -654,8 +629,7 @@ function monthsHTML(){
         :isFirst
           ?`<input class="month-input" type="number" min="0" step="1000"
               inputmode="numeric" aria-label="${monthLabel(month)}の貯金額"
-              value="${m.saving}"
-              onchange="saveMonthSaving(this,'${month}')">`
+              value="${m.saving}" onchange="saveMonthSaving(this,'${month}')">`
           :`<span class="month-saving">${yen(m.saving)}</span>`;
 
       const balanceCell=isFirst
@@ -672,19 +646,26 @@ function monthsHTML(){
             onchange="saveMonthAfterBalance(this,'${month}')">`
         :`<span class="after-balance ${afterClass}">${yen(m.balance)}</span>`;
 
+      const extraCount=monthDropdownCounts[month]||0;
+      const blankDropdowns=Array.from({length:extraCount},(_,i)=>`
+        <div class="expense-select-row">
+          ${monthExpenseSelectHTML(month,"","",i+1)}
+        </div>
+      `).join("");
+
       let expenseRows="";
 
       if(m.events.length){
         expenseRows=m.events.map((e,index)=>`
           <tr>
             ${index===0?`
-              <td rowspan="${m.events.length+1}">
+              <td rowspan="${m.events.length+1+extraCount}">
                 <span class="month-name">${Number(month.slice(5,7))}月</span>
               </td>
-              <td rowspan="${m.events.length+1}" class="month-saving">
+              <td rowspan="${m.events.length+1+extraCount}" class="month-saving">
                 ${savingCell}
               </td>
-              <td rowspan="${m.events.length+1}" class="month-balance ${balanceClass}">
+              <td rowspan="${m.events.length+1+extraCount}" class="month-balance ${balanceClass}">
                 ${balanceCell}
               </td>
             `:""}
@@ -693,7 +674,7 @@ function monthsHTML(){
             </td>
             <td class="expense-amount">${yen(e.amount)}</td>
             ${index===0?`
-              <td rowspan="${m.events.length+1}" class="after-balance ${afterClass}">
+              <td rowspan="${m.events.length+1+extraCount}" class="after-balance ${afterClass}">
                 ${afterCell}
               </td>
             `:""}
@@ -706,6 +687,15 @@ function monthsHTML(){
             <td class="expense-amount"></td>
           </tr>
         `;
+
+        for(let i=0;i<extraCount;i++){
+          expenseRows+=`
+            <tr>
+              <td class="expense-name">${monthExpenseSelectHTML(month)}</td>
+              <td class="expense-amount"></td>
+            </tr>
+          `;
+        }
       }else{
         expenseRows=`
           <tr>
@@ -717,6 +707,15 @@ function monthsHTML(){
             <td class="after-balance ${afterClass}">${afterCell}</td>
           </tr>
         `;
+
+        for(let i=0;i<extraCount;i++){
+          expenseRows+=`
+            <tr>
+              <td class="expense-name">${monthExpenseSelectHTML(month)}</td>
+              <td class="expense-amount"></td>
+            </tr>
+          `;
+        }
       }
 
       return yearRow+expenseRows;
@@ -953,43 +952,55 @@ function openTemplate(id){
   `);
 }
 
-function openTemplateFromEvent(id){
-  eventReturnId=id||"";
-  const t=null;
-
-  openModal("予定の種類を登録",`
+function openTemplateFromMonth(month){
+  openModal("支出項目を追加",`
     <label>
-      予定名
-      <input id="tName" placeholder="例：脂肪吸引(顔)">
+      項目名
+      <input id="tName" placeholder="例：美容施術">
     </label>
     <label>
       金額
-      <input id="tAmount" type="number" min="0" step="1000">
+      <input id="tAmount" type="number" min="0" step="1000" placeholder="金額を入力">
     </label>
-    <button style="width:100%;margin-top:12px" onclick="saveTemplateFromEvent()">保存する</button>
+    <button style="width:100%;margin-top:12px" onclick="saveTemplateFromMonth('${month}')">追加する</button>
   `);
 }
 
-function saveTemplateFromEvent(){
+function saveTemplateFromMonth(month){
   const name=document.getElementById("tName").value.trim();
   const amount=Number(document.getElementById("tAmount").value);
 
   if(!name||!Number.isFinite(amount)||amount<0){
-    alert("予定名と金額を入力してね");
+    alert("項目名と金額を入力してね");
     return;
   }
 
-  if(!data.templates.some(t=>
+  let template=data.templates.find(t=>
     normalizeName(t.name)===normalizeName(name)&&Number(t.amount)===amount
-  )){
-    data.templates.push({id:makeId(),name,amount});
+  );
+
+  if(!template){
+    template={id:makeId(),name,amount};
+    data.templates.push(template);
   }
 
-  const returnId=eventReturnId;
-  eventReturnId="";
+  data.events.push({
+    id:makeId(),
+    templateId:template.id,
+    name:template.name,
+    month,
+    amount:Number(template.amount)||0
+  });
+
   migrateTemplates(data);
   saveData();
-  openEvent(returnId||undefined);
+  closeModal();
+  render();
+}
+
+function openTemplateFromEvent(id){
+  eventReturnId=id||"";
+  openTemplate();
 }
 
 function saveTemplate(id){
@@ -1028,8 +1039,15 @@ function saveTemplate(id){
 
   migrateTemplates(data);
   saveData();
-  closeModal();
-  render();
+
+  if(eventReturnId!==null){
+    const returnId=eventReturnId;
+    eventReturnId=null;
+    openEvent(returnId||undefined);
+  }else{
+    closeModal();
+    render();
+  }
 }
 
 function deleteTemplate(id){
