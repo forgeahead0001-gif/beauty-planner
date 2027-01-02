@@ -201,15 +201,18 @@ function previousMonth(month){const [y,m]=month.split("-").map(Number),d=new Dat
 function sortedMonths(){return [...data.months].sort((a,b)=>a.month.localeCompare(b.month))}
 function isLiposuctionEvent(e){return String(e.name||"").includes("脂肪吸引")}
 function hasFixedZeroSaving(month){const previous=previousMonth(month);return data.events.some(e=>e.month===previous&&isLiposuctionEvent(e))}
+function firstDisplayedMonth(){
+return sortedMonths().find(m=>yearOf(m.month)===monthListYear)?.month||getDisplayStartMonth();
+}
 function savingForMonth(month,baseSaving=data.monthlySaving){
 if(hasFixedZeroSaving(month))return 0;
-const firstMonth=sortedMonths()[0]?.month||getDisplayStartMonth();
+const firstMonth=firstDisplayedMonth();
 if(month===firstMonth&&Object.prototype.hasOwnProperty.call(data.monthlySavingOverrides,month))return Math.max(0,Number(data.monthlySavingOverrides[month])||0);
 return Math.max(0,Number(baseSaving)||0);
 }
 function monthData(){
 const months=sortedMonths();let balance=Number(data.balance)||0;
-const firstMonth=months[0]?.month||getDisplayStartMonth();
+const firstMonth=firstDisplayedMonth();
 return months.map(m=>{
 const month=m.month,saving=savingForMonth(month),events=data.events.filter(e=>e.month===month),expenses=events.reduce((s,e)=>s+(Number(e.amount)||0),0);
 const calculatedBefore=balance+saving;
@@ -317,7 +320,7 @@ data.events.push({id:makeId(),templateId:template.id,name:template.name,month,am
 migrateTemplates(data);saveData();closeModal();render();
 }
 function monthsHTML(){
-const rows=visibleMonthData(),firstMonth=rows[0]?.month||"";
+const rows=visibleMonthData(),firstMonth=firstDisplayedMonth();
 let table="",previousYear=null;
 if(rows.length){
 table=rows.map(m=>{
