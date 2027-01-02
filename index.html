@@ -41,14 +41,12 @@ h3{font-size:12px;margin:0 0 7px}
 .annual-year-label{font-size:10px;color:#a28fa4;font-weight:650}
 .annual-total{font-size:15px;font-weight:750;margin-top:3px;white-space:nowrap}
 .annual-summary{touch-action:pan-y}
-.annual-expense-list{margin-top:7px;border-top:1px solid #eee5ed;max-height: min(48vh,420px);overflow-y:auto}
-.annual-month-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:6px;align-items:start;padding:6px 1px;border-bottom:1px solid #f2edf2;font-size:10px}
-.annual-expense-month{color:#a28fa4;font-weight:700;padding-top:1px}
-.annual-month-details{min-width:0;display:flex;flex-direction:column;gap:3px}
-.annual-expense-detail{overflow-wrap:anywhere;line-height:1.35}
-.annual-expense-detail strong{white-space:nowrap;font-size:10px}
-.annual-no-expense{color:#b8aeba;font-size:9px}
-.annual-month-total{white-space:nowrap;font-size:10px}
+.annual-expense-list{margin-top:7px;border-top:1px solid #eee5ed;max-height:190px;overflow-y:auto}
+.annual-expense-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:6px;align-items:center;padding:6px 1px;border-bottom:1px solid #f2edf2;font-size:10px}
+.annual-expense-month{color:#a28fa4;font-weight:700}
+.annual-expense-name{min-width:0;overflow-wrap:anywhere}
+.annual-expense-amount{white-space:nowrap;font-size:10px}
+.annual-empty{padding:10px 2px;color:#a49aaa;font-size:10px;text-align:center}
 .annual-swipe-hint{margin-top:5px;text-align:center;color:#b2a6b4;font-size:9px}
 
 .basic-settings{display:flex;flex-direction:column;justify-content:space-between;gap:5px}
@@ -58,7 +56,7 @@ h3{font-size:12px;margin:0 0 7px}
 .muted{color:var(--muted);font-size:10px;line-height:1.4}
 .section-head{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:8px 1px 6px}
 .section-head h2{margin:0}
-.month-table-wrap{background:white;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.month-year-nav{display:flex;align-items:center;gap:9px}.month-year-nav strong{font-size:12px;min-width:42px;text-align:center}.month-year-nav button{padding:3px 9px;font-size:12px;border-radius:7px}.month-table-wrap{background:white;border:1px solid var(--line);border-radius:10px;overflow:hidden;touch-action:pan-y}
 .month-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10px;line-height:1.05}
 .month-table th{background:#f7f1f7;color:#8e8193;font-weight:700;padding:5px 1px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:center}
 .month-table td{padding:4px 2px;border-bottom:1px solid #f2edf2;vertical-align:middle;overflow-wrap:anywhere;line-height:1.1;text-align:right}
@@ -144,6 +142,7 @@ const DEFAULT_DATA={balance:0,monthlySaving:150000,monthlySavingOverrides:{},bal
 let data=loadData();
 let tab="months";
 let annualYear=Math.max(2027,Number(getDisplayStartMonth().slice(0,4)));
+let monthListYear=Number(getDisplayStartMonth().slice(0,4));
 let eventReturnId="";
 let monthDropdownCounts={};
 
@@ -220,7 +219,11 @@ balance=afterBalance;
 return {...m,saving,beforeExpenseBalance,expenses,balance,events};
 });
 }
-function visibleMonthData(){const start=getDisplayStartMonth();return monthData().filter(m=>m.month>=start)}
+function visibleMonthData(){return monthData().filter(m=>yearOf(m.month)===monthListYear)}
+function changeMonthListYear(direction){monthListYear=Math.max(2027,monthListYear+direction);render()}
+let monthListTouchX=0,monthListTouchY=0;
+function monthListTouchStart(event){const t=event.changedTouches?.[0];if(!t)return;monthListTouchX=t.clientX;monthListTouchY=t.clientY}
+function monthListTouchEnd(event){const t=event.changedTouches?.[0];if(!t)return;const dx=t.clientX-monthListTouchX,dy=t.clientY-monthListTouchY;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.3)changeMonthListYear(dx<0?1:-1)}
 function annualExpenseTotal(year){return data.events.filter(e=>yearOf(e.month)===year).reduce((s,e)=>s+(Number(e.amount)||0),0)}
 function render(){
 document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
@@ -229,20 +232,16 @@ if(tab==="months")app.innerHTML=monthsHTML();
 if(tab==="events")app.innerHTML=eventsHTML();
 if(tab==="settings")app.innerHTML=settingsHTML();
 const rows=visibleMonthData();
-document.getElementById("periodLabel").textContent=rows.length?rows[0].month.replace("-",".")+" — "+rows[rows.length-1].month.replace("-","."):"";
+document.getElementById("periodLabel").textContent=rows.length?monthListYear+"年":monthListYear+"年";
 }
-function changeAnnualYear(direction){annualYear+=direction;render()}
+function changeAnnualYear(direction){annualYear=Math.max(2027,annualYear+direction);render()}
 let annualTouchX=0,annualTouchY=0;
 function annualTouchStart(event){const t=event.changedTouches?.[0];if(!t)return;annualTouchX=t.clientX;annualTouchY=t.clientY}
 function annualTouchEnd(event){const t=event.changedTouches?.[0];if(!t)return;const dx=t.clientX-annualTouchX,dy=t.clientY-annualTouchY;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.3)changeAnnualYear(dx<0?1:-1)}
 function annualExpenseList(year){
-return Array.from({length:12},(_,i)=>{
-const month=String(i+1).padStart(2,"0"),key=year+"-"+month;
-const items=data.events.filter(e=>e.month===key).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"ja"));
-const total=items.reduce((sum,e)=>sum+(Number(e.amount)||0),0);
-const details=items.length?items.map(e=>`<span class="annual-expense-detail">${esc(e.name)} <strong>${yen(e.amount)}</strong></span>`).join(""):'<span class="annual-no-expense">予定なし</span>';
-return `<div class="annual-month-row"><span class="annual-expense-month">${i+1}月</span><div class="annual-month-details">${details}</div><strong class="annual-month-total">${items.length?yen(total):"—"}</strong></div>`;
-}).join("");
+const items=data.events.filter(e=>yearOf(e.month)===year).sort((a,b)=>(a.month||"").localeCompare(b.month||""));
+if(!items.length)return '<div class="annual-empty">この年の予定はありません</div>';
+return items.map(e=>`<div class="annual-expense-row"><span class="annual-expense-month">${Number(e.month.slice(5,7))}月</span><span class="annual-expense-name">${esc(e.name)}</span><strong class="annual-expense-amount">${yen(e.amount)}</strong></div>`).join("");
 }
 function saveMonthSaving(input,month){
 if(hasFixedZeroSaving(month)){input.value="0";return}
@@ -366,8 +365,8 @@ return `
 <button onclick="saveSettings()">保存する</button>
 </div>
 </div>
-<div class="section-head"><h2>月別一覧</h2></div>
-<div class="month-table-wrap"><table class="month-table">
+<div class="section-head"><h2>月別一覧</h2><div class="month-year-nav"><button class="secondary" onclick="changeMonthListYear(-1)">←</button><strong>${monthListYear}年</strong><button class="secondary" onclick="changeMonthListYear(1)">→</button></div></div>
+<div class="month-table-wrap" ontouchstart="monthListTouchStart(event)" ontouchend="monthListTouchEnd(event)"><table class="month-table">
 <thead><tr><th>月</th><th>貯金額</th><th>貯金残高</th><th>支出</th><th>支出額</th><th>支出後残高</th></tr></thead>
 <tbody>${table}</tbody></table></div>
 ${data.deadlineNotes.length?`<div class="card" style="margin-top:9px"><h3>期限・メモ</h3>${data.deadlineNotes.map(n=>`<div class="event"><strong>${esc(monthLabel(n.month))}</strong><span class="muted">${esc(n.name)}</span></div>`).join("")}</div>`:""}`;
