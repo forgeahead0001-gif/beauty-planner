@@ -203,7 +203,8 @@ function isLiposuctionEvent(e){return String(e.name||"").includes("脂肪吸引"
 function hasFixedZeroSaving(month){const previous=previousMonth(month);return data.events.some(e=>e.month===previous&&isLiposuctionEvent(e))}
 function savingForMonth(month,baseSaving=data.monthlySaving){
 if(hasFixedZeroSaving(month))return 0;
-if(Object.prototype.hasOwnProperty.call(data.monthlySavingOverrides,month))return Math.max(0,Number(data.monthlySavingOverrides[month])||0);
+const start=getDisplayStartMonth();
+if(month===start&&Object.prototype.hasOwnProperty.call(data.monthlySavingOverrides,month))return Math.max(0,Number(data.monthlySavingOverrides[month])||0);
 return Math.max(0,Number(baseSaving)||0);
 }
 function monthData(){
@@ -211,9 +212,9 @@ const months=sortedMonths();const start=getDisplayStartMonth();let balance=Numbe
 return months.map(m=>{
 const month=m.month,saving=savingForMonth(month),events=data.events.filter(e=>e.month===month),expenses=events.reduce((s,e)=>s+(Number(e.amount)||0),0);
 const calculatedBefore=balance+saving;
-const beforeExpenseBalance=Object.prototype.hasOwnProperty.call(data.balanceBeforeOverrides,month)?Number(data.balanceBeforeOverrides[month])||0:calculatedBefore;
+const beforeExpenseBalance=month===start&&Object.prototype.hasOwnProperty.call(data.balanceBeforeOverrides,month)?Number(data.balanceBeforeOverrides[month])||0:calculatedBefore;
 const calculatedAfter=beforeExpenseBalance-expenses;
-const afterBalance=Object.prototype.hasOwnProperty.call(data.balanceOverrides,month)?Number(data.balanceOverrides[month])||0:calculatedAfter;
+const afterBalance=month===start&&Object.prototype.hasOwnProperty.call(data.balanceOverrides,month)?Number(data.balanceOverrides[month])||0:calculatedAfter;
 balance=afterBalance;
 return {...m,saving,beforeExpenseBalance,expenses,balance,events};
 });
@@ -319,17 +320,17 @@ data.events.push({id:makeId(),templateId:template.id,name:template.name,month,am
 migrateTemplates(data);saveData();closeModal();render();
 }
 function monthsHTML(){
-const rows=visibleMonthData();
+const rows=visibleMonthData(),firstMonth=rows.length?rows[0].month:"";
 let table="",previousYear=null;
 if(rows.length){
 table=rows.map(m=>{
-const year=yearOf(m.month),month=m.month;
+const year=yearOf(m.month),month=m.month,isFirst=month===firstMonth;
 let yearRow="";
 if(year!==previousYear){previousYear=year;yearRow=`<tr class="year-row"><td colspan="6">${year}年</td></tr>`}
 const balanceClass=m.beforeExpenseBalance<0?"negative":"positive",afterClass=m.balance<0?"negative":"positive";
-const savingCell=hasFixedZeroSaving(month)?`<span class="fixed-saving">0円</span>`:`<input class="month-input" type="number" min="0" step="1000" inputmode="numeric" aria-label="${monthLabel(month)}の貯金額" value="${m.saving}" onchange="saveMonthSaving(this,&#39;${month}&#39;)">`;
-const balanceCell=`<input class="month-input" type="number" step="1000" inputmode="numeric" aria-label="${monthLabel(month)}の貯金残高" value="${m.beforeExpenseBalance}" onchange="saveMonthBalance(this,&#39;${month}&#39;)">`;
-const afterCell=`<input class="month-input" type="number" step="1000" inputmode="numeric" aria-label="${monthLabel(month)}の支出後残高" value="${m.balance}" onchange="saveMonthAfterBalance(this,&#39;${month}&#39;)">`;
+const savingCell=hasFixedZeroSaving(month)?`<span class="fixed-saving">0円</span>`:isFirst?`<input class="month-input" type="number" min="0" step="1000" inputmode="numeric" aria-label="${monthLabel(month)}の貯金額" value="${m.saving}" onchange="saveMonthSaving(this,'${month}')">`:`<span class="month-saving">${yen(m.saving)}</span>`;
+const balanceCell=isFirst?`<input class="month-input" type="number" step="1000" inputmode="numeric" aria-label="${monthLabel(month)}の貯金残高" value="${m.beforeExpenseBalance}" onchange="saveMonthBalance(this,'${month}')">`:`<span class="month-balance">${yen(m.beforeExpenseBalance)}</span>`;
+const afterCell=isFirst?`<input class="month-input" type="number" step="1000" inputmode="numeric" aria-label="${monthLabel(month)}の支出後残高" value="${m.balance}" onchange="saveMonthAfterBalance(this,'${month}')">`:`<span class="after-balance ${afterClass}">${yen(m.balance)}</span>`;
 const expenseItems=m.events.map(e=>`<div class="expense-item">${monthExpenseSelectHTML(month,e.id,e.templateId)}</div>`).join("");
 const blankCount=monthDropdownCounts[month]??(m.events.length===0?1:0);
 const blankDropdowns=Array.from({length:blankCount},()=>`<div class="expense-item">${monthExpenseSelectHTML(month,"","")}</div>`).join("");
