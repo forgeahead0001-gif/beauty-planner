@@ -203,18 +203,18 @@ function isLiposuctionEvent(e){return String(e.name||"").includes("脂肪吸引"
 function hasFixedZeroSaving(month){const previous=previousMonth(month);return data.events.some(e=>e.month===previous&&isLiposuctionEvent(e))}
 function savingForMonth(month,baseSaving=data.monthlySaving){
 if(hasFixedZeroSaving(month))return 0;
-const start=getDisplayStartMonth();
-if(month===start&&Object.prototype.hasOwnProperty.call(data.monthlySavingOverrides,month))return Math.max(0,Number(data.monthlySavingOverrides[month])||0);
+const firstMonth=sortedMonths()[0]?.month||getDisplayStartMonth();
+if(month===firstMonth&&Object.prototype.hasOwnProperty.call(data.monthlySavingOverrides,month))return Math.max(0,Number(data.monthlySavingOverrides[month])||0);
 return Math.max(0,Number(baseSaving)||0);
 }
 function monthData(){
-const months=sortedMonths();const start=getDisplayStartMonth();let balance=Number(data.balance)||0;
+const months=sortedMonths(),firstMonth=months[0]?.month||getDisplayStartMonth();let balance=Number(data.balance)||0;
 return months.map(m=>{
 const month=m.month,saving=savingForMonth(month),events=data.events.filter(e=>e.month===month),expenses=events.reduce((s,e)=>s+(Number(e.amount)||0),0);
 const calculatedBefore=balance+saving;
-const beforeExpenseBalance=month===start&&Object.prototype.hasOwnProperty.call(data.balanceBeforeOverrides,month)?Number(data.balanceBeforeOverrides[month])||0:calculatedBefore;
+const beforeExpenseBalance=month===firstMonth&&Object.prototype.hasOwnProperty.call(data.balanceBeforeOverrides,month)?Number(data.balanceBeforeOverrides[month])||0:calculatedBefore;
 const calculatedAfter=beforeExpenseBalance-expenses;
-const afterBalance=month===start&&Object.prototype.hasOwnProperty.call(data.balanceOverrides,month)?Number(data.balanceOverrides[month])||0:calculatedAfter;
+const afterBalance=month===firstMonth&&Object.prototype.hasOwnProperty.call(data.balanceOverrides,month)?Number(data.balanceOverrides[month])||0:calculatedAfter;
 balance=afterBalance;
 return {...m,saving,beforeExpenseBalance,expenses,balance,events};
 });
