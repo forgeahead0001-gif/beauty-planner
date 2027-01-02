@@ -209,12 +209,13 @@ return Math.max(0,Number(baseSaving)||0);
 }
 function monthData(){
 const months=sortedMonths();let balance=Number(data.balance)||0;
+const firstMonth=months[0]?.month||getDisplayStartMonth();
 return months.map(m=>{
 const month=m.month,saving=savingForMonth(month),events=data.events.filter(e=>e.month===month),expenses=events.reduce((s,e)=>s+(Number(e.amount)||0),0);
 const calculatedBefore=balance+saving;
-const beforeExpenseBalance=Object.prototype.hasOwnProperty.call(data.balanceBeforeOverrides,month)?Number(data.balanceBeforeOverrides[month])||0:calculatedBefore;
+const beforeExpenseBalance=month===firstMonth&&Object.prototype.hasOwnProperty.call(data.balanceBeforeOverrides,month)?Number(data.balanceBeforeOverrides[month])||0:calculatedBefore;
 const calculatedAfter=beforeExpenseBalance-expenses;
-const afterBalance=Object.prototype.hasOwnProperty.call(data.balanceOverrides,month)?Number(data.balanceOverrides[month])||0:calculatedAfter;
+const afterBalance=month===firstMonth&&Object.prototype.hasOwnProperty.call(data.balanceOverrides,month)?Number(data.balanceOverrides[month])||0:calculatedAfter;
 balance=afterBalance;
 return {...m,saving,beforeExpenseBalance,expenses,balance,events};
 });
@@ -285,8 +286,9 @@ const selectedValue=select.value;
 if(selectedValue==="__add__"){addMonthDropdown(month);return}
 if(!selectedValue){
 if(eventId){
-if(!confirm("この月の支出項目を外す？")){render();return}
-data.events=data.events.filter(e=>e.id!==eventId);saveData();
+data.events=data.events.filter(e=>e.id!==eventId);
+monthDropdownCounts[month]=(monthDropdownCounts[month]??0)+1;
+saveData();
 }
 render();return;
 }
