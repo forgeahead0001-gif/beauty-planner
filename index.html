@@ -208,13 +208,13 @@ if(month===firstMonth&&Object.prototype.hasOwnProperty.call(data.monthlySavingOv
 return Math.max(0,Number(baseSaving)||0);
 }
 function monthData(){
-const months=sortedMonths(),firstMonth=months[0]?.month||getDisplayStartMonth();let balance=Number(data.balance)||0;
+const months=sortedMonths();let balance=Number(data.balance)||0;
 return months.map(m=>{
 const month=m.month,saving=savingForMonth(month),events=data.events.filter(e=>e.month===month),expenses=events.reduce((s,e)=>s+(Number(e.amount)||0),0);
 const calculatedBefore=balance+saving;
-const beforeExpenseBalance=month===firstMonth&&Object.prototype.hasOwnProperty.call(data.balanceBeforeOverrides,month)?Number(data.balanceBeforeOverrides[month])||0:calculatedBefore;
+const beforeExpenseBalance=Object.prototype.hasOwnProperty.call(data.balanceBeforeOverrides,month)?Number(data.balanceBeforeOverrides[month])||0:calculatedBefore;
 const calculatedAfter=beforeExpenseBalance-expenses;
-const afterBalance=month===firstMonth&&Object.prototype.hasOwnProperty.call(data.balanceOverrides,month)?Number(data.balanceOverrides[month])||0:calculatedAfter;
+const afterBalance=Object.prototype.hasOwnProperty.call(data.balanceOverrides,month)?Number(data.balanceOverrides[month])||0:calculatedAfter;
 balance=afterBalance;
 return {...m,saving,beforeExpenseBalance,expenses,balance,events};
 });
