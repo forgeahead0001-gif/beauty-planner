@@ -201,11 +201,12 @@ function previousMonth(month){const [y,m]=month.split("-").map(Number),d=new Dat
 function sortedMonths(){return [...data.months].sort((a,b)=>a.month.localeCompare(b.month))}
 function isLiposuctionEvent(e){return String(e.name||"").includes("脂肪吸引")}
 function hasFixedZeroSaving(month){const previous=previousMonth(month);return data.events.some(e=>e.month===previous&&isLiposuctionEvent(e))}
+function isLiposuctionRecoveryMonth(month){return hasFixedZeroSaving(month)}
 function firstDisplayedMonth(){
 return sortedMonths().find(m=>yearOf(m.month)===monthListYear)?.month||getDisplayStartMonth();
 }
 function savingForMonth(month,baseSaving=data.monthlySaving){
-if(hasFixedZeroSaving(month))return 0;
+if(isLiposuctionRecoveryMonth(month))return 100000;
 const firstMonth=firstDisplayedMonth();
 if(month===firstMonth&&Object.prototype.hasOwnProperty.call(data.monthlySavingOverrides,month))return Math.max(0,Number(data.monthlySavingOverrides[month])||0);
 return Math.max(0,Number(baseSaving)||0);
@@ -328,7 +329,7 @@ const year=yearOf(m.month),month=m.month,isFirst=month===firstMonth;
 let yearRow="";
 if(year!==previousYear){previousYear=year;yearRow=`<tr class="year-row"><td colspan="6">${year}年</td></tr>`}
 const balanceClass=m.beforeExpenseBalance<0?"negative":"positive",afterClass=m.balance<0?"negative":"positive";
-const savingCell=hasFixedZeroSaving(month)?`<span class="fixed-saving">0円</span>`:isFirst?`<input class="month-input" type="number" min="0" step="1000" inputmode="numeric" aria-label="${monthLabel(month)}の貯金額" value="${m.saving}" onchange="saveMonthSaving(this,'${month}')">`:`<span class="month-saving">${yen(m.saving)}</span>`;
+const savingCell=hasFixedZeroSaving(month)?`<span class="fixed-saving">100,000円</span>`:isFirst?`<input class="month-input" type="number" min="0" step="1000" inputmode="numeric" aria-label="${monthLabel(month)}の貯金額" value="${m.saving}" onchange="saveMonthSaving(this,'${month}')">`:`<span class="month-saving">${yen(m.saving)}</span>`;
 const balanceCell=isFirst?`<input class="month-input" type="number" step="1000" inputmode="numeric" aria-label="${monthLabel(month)}の貯金残高" value="${m.beforeExpenseBalance}" onchange="saveMonthBalance(this,'${month}')">`:`<span class="month-balance">${yen(m.beforeExpenseBalance)}</span>`;
 const afterCell=isFirst?`<input class="month-input" type="number" step="1000" inputmode="numeric" aria-label="${monthLabel(month)}の支出後残高" value="${m.balance}" onchange="saveMonthAfterBalance(this,'${month}')">`:`<span class="after-balance ${afterClass}">${yen(m.balance)}</span>`;
 const expenseItems=m.events.map(e=>`<div class="expense-item">${monthExpenseSelectHTML(month,e.id,e.templateId)}</div>`).join("");
