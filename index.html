@@ -315,7 +315,7 @@ data.events.push({id:makeId(),templateId:template.id,name:template.name,month,am
 migrateTemplates(data);saveData();closeModal();render();
 }
 function monthsHTML(){
-const rows=visibleMonthData(),firstMonth=sortedMonths()[0]?.month||getDisplayStartMonth();
+const rows=visibleMonthData(),firstMonth=rows[0]?.month||"";
 let table="",previousYear=null;
 if(rows.length){
 table=rows.map(m=>{
