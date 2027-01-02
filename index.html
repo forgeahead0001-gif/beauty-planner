@@ -329,7 +329,7 @@ const year=yearOf(m.month),month=m.month,isFirst=month===firstMonth;
 let yearRow="";
 if(year!==previousYear){previousYear=year;yearRow=`<tr class="year-row"><td colspan="6">${year}年</td></tr>`}
 const balanceClass=m.beforeExpenseBalance<0?"negative":"positive",afterClass=m.balance<0?"negative":"positive";
-const savingCell=hasFixedZeroSaving(month)?`<span class="fixed-saving">100,000円</span>`:isFirst?`<input class="month-input" type="number" min="0" step="1000" inputmode="numeric" aria-label="${monthLabel(month)}の貯金額" value="${m.saving}" onchange="saveMonthSaving(this,'${month}')">`:`<span class="month-saving">${yen(m.saving)}</span>`;
+const savingCell=hasFixedZeroSaving(month)?`<span class="fixed-saving">${yen(m.saving)}</span>`:isFirst?`<input class="month-input" type="number" min="0" step="1000" inputmode="numeric" aria-label="${monthLabel(month)}の貯金額" value="${m.saving}" onchange="saveMonthSaving(this,'${month}')">`:`<span class="month-saving">${yen(m.saving)}</span>`;
 const balanceCell=isFirst?`<input class="month-input" type="number" step="1000" inputmode="numeric" aria-label="${monthLabel(month)}の貯金残高" value="${m.beforeExpenseBalance}" onchange="saveMonthBalance(this,'${month}')">`:`<span class="month-balance">${yen(m.beforeExpenseBalance)}</span>`;
 const afterCell=isFirst?`<input class="month-input" type="number" step="1000" inputmode="numeric" aria-label="${monthLabel(month)}の支出後残高" value="${m.balance}" onchange="saveMonthAfterBalance(this,'${month}')">`:`<span class="after-balance ${afterClass}">${yen(m.balance)}</span>`;
 const expenseItems=m.events.map(e=>`<div class="expense-item">${monthExpenseSelectHTML(month,e.id,e.templateId)}</div>`).join("");
